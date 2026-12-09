@@ -164,4 +164,17 @@ final class EmailTest extends TestCase
         self::assertSame([['email' => 'boss@x.ro', 'name' => '']], $none->toRecipients());
         self::assertArrayNotHasKey('cc', $none->toMessage());
     }
+
+    public function testReplyToReplacesAReplyToHeaderGivenByHandAndTheKeysKeepTheOrderOfTheOtherSdks(): void
+    {
+        $message = Email::create()->from('shop@x.ro')->to('john@x.ro')->subject('S')->html('H')->templateEngine('handlebars')
+            ->header('reply-to', 'old@x.ro')->header('X-A', '1')->replyTo('new@x.ro', 'New')->cc('boss@x.ro')->bcc('audit@x.ro')
+            ->toMessage();
+
+        self::assertSame(['from_name', 'from_email', 'subject', 'html', 'template_engine', 'cc', 'bcc', 'replyto_email', 'replyto_name', 'headers'], array_keys($message));
+        self::assertSame([['name' => 'X-A', 'value' => '1']], $message['headers']);
+
+        $only = Email::create()->from('shop@x.ro')->to('john@x.ro')->subject('S')->text('T')->header('Reply-To', 'old@x.ro')->replyTo('new@x.ro')->toMessage();
+        self::assertArrayNotHasKey('headers', $only);
+    }
 }

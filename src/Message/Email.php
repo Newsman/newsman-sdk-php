@@ -351,7 +351,14 @@ final class Email
             // NewsMAN takes the headers as a list of name and value, not as a map.
             $message['headers'] = [];
             foreach ($this->headers as $name => $value) {
+                if ('' !== $this->replyToEmail && 'reply-to' === strtolower($name)) {
+                    // replyTo() replaces a Reply-To header given by hand.
+                    continue;
+                }
                 $message['headers'][] = ['name' => $name, 'value' => $value];
+            }
+            if ([] === $message['headers']) {
+                unset($message['headers']);
             }
         }
         if ([] !== $this->images) {
