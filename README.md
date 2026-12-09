@@ -2,7 +2,7 @@
 
 PHP SDK for the [NewsMAN API V2](https://api.newsman.app/docs/en).
 
-Status: feature complete, not yet released (no tag, not on Packagist).
+Version 1.0.0. Not on Packagist yet: see [Install](docs/guide/getting-started.md#install).
 
 - [Guide](docs/README.md): getting started, configuration, errors, subscribers, messages,
   ecommerce, webhooks, OAuth, command line, AI agents, testing, coming from `newsman/api`

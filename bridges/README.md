@@ -77,7 +77,7 @@ mappers: `OrderMapper` copies an order of the shop
 into the SDK's `Remarketing\Order`, `SubscriberMapper` a customer or the buyer of an order
 into a subscriber row. See "Orders and customers for NewsMAN" in each README.
 
-The bridges were also run inside the real platform (see "Checked" in each README): their unit
+The bridges were also run inside the real platform (see "Tested with" in each README): their unit
 tests use stand-ins for the platform, which cannot tell whether the platform really behaves
 that way. The one exception is WHMCS, paid closed software with no copy to run it in: its
 README says what to check first.

@@ -10,6 +10,12 @@ PHP 7.4 or newer with the `curl` and `json` extensions. The SDK has no other dep
 composer require newsman/newsman-sdk-php
 ```
 
+Until the package is on Packagist, tell Composer where it is first:
+
+```sh
+composer config repositories.newsman-sdk-php vcs https://github.com/Newsman/newsman-sdk-php
+```
+
 ## Credentials
 
 Every call is made for one NewsMAN account. You need its **user id** and an **API key**; both
