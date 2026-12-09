@@ -2,32 +2,32 @@
 
 > PHP library (PHP 7.4+, no dependencies) for the NewsMAN API V2: email, SMS and WhatsApp marketing - lists, subscribers, segments, newsletters, transactional messages, imports, ecommerce remarketing, webhooks and OAuth. It ships a command line tool (`newsman`) and an MCP server (`newsman mcp`).
 
-Install with `composer require newsman/newsman-sdk-php`. Create a client with `Newsman\Sdk\Client::create('<user id>-<api key>')` and call `$client-><namespace>()-><method>(...)`, for example `$client->list()->all()`. Operation names and parameters must be looked up, not guessed: run `vendor/bin/newsman list-methods` and `vendor/bin/newsman describe <namespace.method>`.
+Install with `composer require newsman/newsman-sdk-php` (until it is on Packagist, first `composer config repositories.newsman-sdk-php vcs https://github.com/Newsman/newsman-sdk-php`). Create a client with `Newsman\Sdk\Client::create('<user id>-<api key>')` and call `$client-><namespace>()-><method>(...)`, for example `$client->list()->all()`. Operation names and parameters must be looked up, not guessed: run `vendor/bin/newsman list-methods` and `vendor/bin/newsman describe <namespace.method>`.
 
 ## Documentation
 
-- [README](README.md): install, first call, configuration, errors
-- [Getting started](docs/guide/getting-started.md): credentials, how calls are shaped, finding an operation
-- [Configuration](docs/guide/configuration.md): timeouts, retries, rate limits, logging, HTTP transport
-- [Errors](docs/guide/errors.md): the exceptions and what to do with each
-- [Subscribers](docs/guide/subscribers.md): subscribe, confirm, unsubscribe, look up, import, export
-- [Messages](docs/guide/messages.md): transactional email, SMS, WhatsApp
-- [Ecommerce](docs/guide/ecommerce.md): orders, order status, the tracking script
-- [Webhooks](docs/guide/webhooks.md): receiving events
-- [OAuth](docs/guide/oauth.md): connecting a customer's account
-- [Command line](docs/guide/cli.md): the `newsman` tool
-- [AI agents](docs/guide/ai-agents.md): the MCP server, safety settings
-- [Testing](docs/guide/testing.md): the mock transport
-- [Coming from newsman/api](docs/guide/migration-from-newsman-api.md)
-- [Notes for AI agents](AGENTS.md): calling conventions, helpers, traps, safety rules, the command line tool and the MCP server
+- [README](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/README.md): install, first call, configuration, errors
+- [Getting started](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/docs/guide/getting-started.md): credentials, how calls are shaped, finding an operation
+- [Configuration](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/docs/guide/configuration.md): timeouts, retries, rate limits, logging, HTTP transport
+- [Errors](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/docs/guide/errors.md): the exceptions and what to do with each
+- [Subscribers](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/docs/guide/subscribers.md): subscribe, confirm, unsubscribe, look up, import, export
+- [Messages](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/docs/guide/messages.md): transactional email, SMS, WhatsApp
+- [Ecommerce](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/docs/guide/ecommerce.md): orders, order status, the tracking script
+- [Webhooks](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/docs/guide/webhooks.md): receiving events
+- [OAuth](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/docs/guide/oauth.md): connecting a customer's account
+- [Command line](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/docs/guide/cli.md): the `newsman` tool
+- [AI agents](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/docs/guide/ai-agents.md): the MCP server, safety settings
+- [Testing](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/docs/guide/testing.md): the mock transport
+- [Coming from newsman/api](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/docs/guide/migration-from-newsman-api.md)
+- [Notes for AI agents](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/AGENTS.md): calling conventions, helpers, traps, safety rules, the command line tool and the MCP server
 
 ## API reference
 
-- [Reference by namespace](docs/reference/README.md): every operation with its PHP call, parameters, answer and error codes
+- [Reference by namespace](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/docs/reference/README.md): every operation with its PHP call, parameters, answer and error codes
 - [NewsMAN API V2 documentation](https://api.newsman.app/docs/en): every operation, by namespace
 - [OpenAPI description](https://api.newsman.app/docs/spec/en): the machine-readable source the SDK is generated from
 
 ## Optional
 
-- [Operation registry](resources/operations.php): operation id => HTTP verb, parameter types, number of required parameters
-- [Operation texts](resources/operations-docs.php): summaries, parameter descriptions, examples and error codes
+- [Operation registry](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/resources/operations.php): operation id => HTTP verb, parameter types, number of required parameters
+- [Operation texts](https://raw.githubusercontent.com/Newsman/newsman-sdk-php/main/resources/operations-docs.php): summaries, parameter descriptions, examples and error codes
