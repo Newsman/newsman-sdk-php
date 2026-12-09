@@ -21,6 +21,9 @@ use Newsman\Sdk\Exception\InvalidArgumentException;
  */
 final class Email
 {
+    /** The most people in Cc that NewsMAN takes. */
+    public const MAX_CC = 50;
+
     private string $fromEmail = '';
 
     private string $fromName = '';
@@ -50,6 +53,13 @@ final class Email
 
     /** @var array<int, string> */
     private array $bcc = [];
+
+    /** @var array<string, array{email: string, name: string}> */
+    private array $cc = [];
+
+    private string $replyToEmail = '';
+
+    private string $replyToName = '';
 
     /** @var array<int, array{name: string, content_type: string, content: string}> */
     private array $attachments = [];
@@ -163,9 +173,54 @@ final class Email
         return $this;
     }
 
-    public function replyTo(string $email): self
+    /**
+     * Sets the address that replies go to (the Reply-To header).
+     */
+    public function replyTo(string $email, string $name = ''): self
     {
-        return $this->header('Reply-To', self::address($email));
+        $this->replyToEmail = self::address($email);
+        $this->replyToName = self::line($name, 'The reply-to name');
+
+        return $this;
+    }
+
+    /**
+     * Adds a person in Cc. At most 50.
+     *
+     * NewsMAN sends a copy to each recipient added with to(), and every copy shows the people in
+     * Cc in its Cc header and goes to them too: with one recipient the person in Cc gets one
+     * copy, with two recipients two copies. toAndCc() avoids the second case.
+     */
+    public function cc(string $email, string $name = ''): self
+    {
+        $email = self::address($email);
+        if (!isset($this->cc[strtolower($email)]) && count($this->cc) >= self::MAX_CC) {
+            throw new InvalidArgumentException(sprintf('An email may have at most %d people in Cc.', self::MAX_CC));
+        }
+        $this->cc[strtolower($email)] = ['email' => $email, 'name' => self::line($name, 'The Cc name')];
+
+        return $this;
+    }
+
+    /**
+     * Adds the recipients and the people in Cc of a message written for an ordinary mail
+     * server, the way NewsMAN can deliver it: with one recipient the people in Cc are a real Cc;
+     * with several recipients (or none) they are recipients too, each with a copy of their own,
+     * so that nobody gets the message twice.
+     *
+     * @param array<int, array{0: string, 1?: string}> $to The recipients, each [address, name]
+     * @param array<int, array{0: string, 1?: string}> $cc The people in Cc, each [address, name]
+     */
+    public function toAndCc(array $to, array $cc = []): self
+    {
+        foreach ($to as $person) {
+            $this->to($person[0], $person[1] ?? '');
+        }
+        foreach ($cc as $person) {
+            1 === count($to) ? $this->cc($person[0], $person[1] ?? '') : $this->to($person[0], $person[1] ?? '');
+        }
+
+        return $this;
     }
 
     /**
@@ -280,8 +335,17 @@ final class Email
         if (null !== $this->templateEngine) {
             $message['template_engine'] = $this->templateEngine;
         }
+        if ([] !== $this->cc) {
+            $message['cc'] = array_values($this->cc);
+        }
         if ([] !== $this->bcc) {
             $message['bcc'] = array_values(array_unique($this->bcc));
+        }
+        if ('' !== $this->replyToEmail) {
+            $message['replyto_email'] = $this->replyToEmail;
+            if ('' !== $this->replyToName) {
+                $message['replyto_name'] = $this->replyToName;
+            }
         }
         if ([] !== $this->headers) {
             // NewsMAN takes the headers as a list of name and value, not as a map.

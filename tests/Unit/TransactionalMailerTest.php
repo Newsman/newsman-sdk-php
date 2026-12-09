@@ -20,7 +20,7 @@ final class TransactionalMailerTest extends TestCase
     {
         [$client, $transport] = $this->mockClient();
         $transport->queueResult([['email' => 'john@x.ro', 'status' => 'queued', 'reason' => '', 'send_id' => 'abc'], ['email' => 'ana@x.ro', 'status' => 'rejected', 'reason' => 'optout', 'send_id' => '']]);
-        $mail = Email::create()->from('shop@x.ro', 'My Shop')->to('john@x.ro', 'John', ['order' => '1042'])->to('ana@x.ro')->subject('Order {{order}}')->html('<p>Hi</p>')->text('Hi')->templateEngine('handlebars')->params(['shop' => 'X'])->replyTo('help@x.ro')->header('X-Tag', 'orders')->attach('a.txt', 'hello');
+        $mail = Email::create()->from('shop@x.ro', 'My Shop')->to('john@x.ro', 'John', ['order' => '1042'])->to('ana@x.ro')->subject('Order {{order}}')->html('<p>Hi</p>')->text('Hi')->templateEngine('handlebars')->params(['shop' => 'X'])->replyTo('help@x.ro', 'Help desk')->cc('boss@x.ro', 'Boss')->cc('team@x.ro')->header('X-Tag', 'orders')->attach('a.txt', 'hello');
         $results = (new TransactionalMailer($client, 9))->send($mail);
 
         return [$client, $transport];
@@ -46,7 +46,10 @@ final class TransactionalMailerTest extends TestCase
             'html' => '<p>Hi</p>',
             'text' => 'Hi',
             'template_engine' => 'handlebars',
-            'headers' => [['name' => 'Reply-To', 'value' => 'help@x.ro'], ['name' => 'X-Tag', 'value' => 'orders']],
+            'cc' => [['email' => 'boss@x.ro', 'name' => 'Boss'], ['email' => 'team@x.ro', 'name' => '']],
+            'replyto_email' => 'help@x.ro',
+            'replyto_name' => 'Help desk',
+            'headers' => [['name' => 'X-Tag', 'value' => 'orders']],
             'attachments' => [['name' => 'a.txt', 'content_type' => 'application/octet-stream', 'content' => 'aGVsbG8=']],
         ], $this->bodyOf($transport)['message']);
     }

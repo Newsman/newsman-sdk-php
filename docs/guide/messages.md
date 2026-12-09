@@ -18,7 +18,7 @@ $email = Email::create()
     ->html('<p>Thank you for order {{order}}.</p>')
     ->text('Thank you for order {{order}}.')
     ->templateEngine('handlebars')
-    ->replyTo('support@example.org');
+    ->replyTo('support@example.org', 'Support');
 
 $mailer = new TransactionalMailer($newsman, $listId);
 
@@ -37,6 +37,11 @@ foreach ($mailer->send($email) as $result) {
   `->htmlTemplate($id)` and `->textTemplate($id)`.
 - Subject, names and header values must be single lines; the builder refuses anything else.
 - `->bcc('archive@example.org')` adds addresses that get a hidden copy.
+- `->cc('boss@example.org', 'The Boss')` adds a person in Cc (at most 50). Every copy shows them
+  in its Cc header, and each copy goes to them too: with two recipients they get two copies.
+  For a message written for an ordinary mail server, `->toAndCc($to, $cc)` (each a list of
+  `[address, name]`) makes a real Cc when there is one recipient and adds the people in Cc as
+  recipients when there are several, so that nobody gets the message twice.
 
 ### Which SMTP account sends
 

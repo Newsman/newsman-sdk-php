@@ -706,11 +706,13 @@ Seen in practice (not in NewsMAN's reference):
 - message.attachments is a list of {name, content_type, content} and message.images a list of
   {name, cid, content_type, content}, with content in base64; the HTML shows an image as <img
   src="cid:THE_CID">. message.headers is a list of {name, value}, not a map. message.bcc is a list
-  of addresses. message.cc is taken too, as a list of addresses or of {email, name} items (at most
-  50, by the older reference of NewsMAN); the SDK does not set it. Other shapes are refused with
-  error 17005, and a field the API does not know is ignored without a word. NewsMAN points to its
-  older reference for more detail on the message: https://kb.newsmansmtp.com/api/1.0/message.send
-  (at most 25000 recipients in a call). Message\Email builds all of them.
+  of addresses. message.cc is a list of addresses or of {email, name} items (at most 50): every
+  copy shows them in its Cc header and goes to them too, so with two recipients a person in Cc
+  gets two copies. message.replyto_email and message.replyto_name set the Reply-To header. Other
+  shapes are refused with error 17005, and a field the API does not know is ignored without a
+  word. NewsMAN points to its older reference for more detail on the message:
+  https://kb.newsmansmtp.com/api/1.0/message.send (at most 25000 recipients in a call).
+  Message\Email builds all of them.
 - Without account_id NewsMAN looks for the SMTP account by the sender address of the list; when it
   finds none the answer is error 17003 "Could not find the SMTP account". Pass account_id (the ID
   shown with the SMTP settings of the NewsMAN account) then.

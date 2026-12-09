@@ -31,6 +31,18 @@ final class EmailTest extends TestCase
             'two addresses split by a line break' => [static function (): void {
                 Email::create()->to("a@x.ro\nb@y.ro");
             }],
+            'line break in a Cc name' => [static function (): void {
+                Email::create()->cc('a@x.ro', "A\nBcc: x@y.ro");
+            }],
+            'Cc that is not an address' => [static function (): void {
+                Email::create()->cc('a@x.ro, b@y.ro');
+            }],
+            'line break in the reply-to name' => [static function (): void {
+                Email::create()->replyTo('a@x.ro', "A\nB");
+            }],
+            'reply-to that is not an address' => [static function (): void {
+                Email::create()->replyTo('help desk');
+            }],
         ];
     }
 
@@ -94,5 +106,62 @@ final class EmailTest extends TestCase
         self::assertInstanceOf(E\InvalidArgumentException::class, $this->thrownBy(static function (): void {
             Email::create()->bcc('archive@x.ro', 'not an address');
         }));
+    }
+
+    public function testCcAndReplyToUseTheFieldsOfTheApi(): void
+    {
+        $message = Email::create()
+            ->from('shop@x.ro')
+            ->to('john@x.ro')
+            ->subject('S')
+            ->text('T')
+            ->cc('boss@x.ro', 'The Boss')
+            ->cc('team@x.ro')
+            ->cc('BOSS@x.ro', 'Boss again')
+            ->replyTo('help@x.ro', 'Help desk')
+            ->toMessage();
+
+        self::assertSame([['email' => 'BOSS@x.ro', 'name' => 'Boss again'], ['email' => 'team@x.ro', 'name' => '']], $message['cc']);
+        self::assertSame('help@x.ro', $message['replyto_email']);
+        self::assertSame('Help desk', $message['replyto_name']);
+        self::assertArrayNotHasKey('headers', $message);
+    }
+
+    public function testAReplyToWithoutANameSendsNoName(): void
+    {
+        $message = Email::create()->from('shop@x.ro')->to('john@x.ro')->subject('S')->text('T')->replyTo('help@x.ro')->toMessage();
+
+        self::assertSame('help@x.ro', $message['replyto_email']);
+        self::assertArrayNotHasKey('replyto_name', $message);
+    }
+
+    public function testAtMostFiftyPeopleInCc(): void
+    {
+        $email = Email::create();
+        for ($i = 1; $i <= Email::MAX_CC; ++$i) {
+            $email->cc("cc$i@x.ro");
+        }
+        $email->cc('cc1@x.ro', 'Already there');
+
+        self::assertInstanceOf(E\InvalidArgumentException::class, $this->thrownBy(static function () use ($email): void {
+            $email->cc('one-more@x.ro');
+        }));
+    }
+
+    public function testToAndCcMakesARealCcWithOneRecipientOnly(): void
+    {
+        $one = Email::create()->from('shop@x.ro')->subject('S')->text('T')
+            ->toAndCc([['john@x.ro', 'John']], [['boss@x.ro', 'Boss'], ['team@x.ro']]);
+        self::assertSame([['email' => 'john@x.ro', 'name' => 'John']], $one->toRecipients());
+        self::assertSame([['email' => 'boss@x.ro', 'name' => 'Boss'], ['email' => 'team@x.ro', 'name' => '']], $one->toMessage()['cc']);
+
+        $two = Email::create()->from('shop@x.ro')->subject('S')->text('T')
+            ->toAndCc([['john@x.ro'], ['ana@x.ro', 'Ana']], [['boss@x.ro', 'Boss']]);
+        self::assertSame(['john@x.ro', 'ana@x.ro', 'boss@x.ro'], array_column($two->toRecipients(), 'email'));
+        self::assertArrayNotHasKey('cc', $two->toMessage());
+
+        $none = Email::create()->from('shop@x.ro')->subject('S')->text('T')->toAndCc([], [['boss@x.ro']]);
+        self::assertSame([['email' => 'boss@x.ro', 'name' => '']], $none->toRecipients());
+        self::assertArrayNotHasKey('cc', $none->toMessage());
     }
 }

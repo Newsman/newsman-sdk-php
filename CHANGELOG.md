@@ -21,6 +21,8 @@ First version: it will be released as 1.0.0. Nothing has been tagged yet.
 - Helpers: subscriber import in batches (an import that stops part-way reports the imports
   already queued, `ImportInterruptedException`), order synchronisation, CSV download.
 - Builders: transactional email and mailer, remarketing order, remarketing tracking script.
+  The email takes Cc (`cc()`, `toAndCc()`), Bcc, a reply-to with a name, headers, attachments
+  and images.
   The mailer also tells what became of a send (`status()`: sent, viewed, bounced, rejected).
 - Typed views of the answers used most (`Model\Subscriber`, `SubscriberEvent`, `MailingList`,
   `Newsletter`, `ImportStatus`, `SendResult`, `TransactionalEvent`).
