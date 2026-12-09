@@ -1,0 +1,80 @@
+{
+    "name": "newsman/newsman-sdk-php",
+    "description": "PHP SDK for the NewsMAN API V2: email, SMS and WhatsApp marketing, transactional email, remarketing.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "newsman",
+        "sdk",
+        "api",
+        "email",
+        "newsletter",
+        "sms",
+        "transactional",
+        "remarketing"
+    ],
+    "homepage": "https://www.newsman.app/",
+    "authors": [
+        {
+            "name": "Newsman",
+            "homepage": "https://www.newsman.app/"
+        }
+    ],
+    "require": {
+        "php": ">=7.4",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.64",
+        "guzzlehttp/guzzle": "^7.5",
+        "phpstan/phpstan": "^2.0",
+        "phpunit/phpunit": "^9.6",
+        "psr/http-client": "^1.0",
+        "psr/http-factory": "^1.0"
+    },
+    "suggest": {
+        "psr/http-client": "To send the API calls through a PSR-18 client (Guzzle, Symfony HttpClient) instead of the built-in cURL transport",
+        "psr/log": "To log the API calls with any PSR-3 logger"
+    },
+    "autoload": {
+        "psr-4": {
+            "Newsman\\Sdk\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Newsman\\Sdk\\Tests\\": "tests/"
+        }
+    },
+    "bin": [
+        "bin/newsman"
+    ],
+    "scripts": {
+        "test": "phpunit --testsuite unit",
+        "test:live": "phpunit --testsuite live",
+        "stan": "phpstan analyse --no-progress",
+        "cs": "php-cs-fixer fix --dry-run --diff",
+        "cs:fix": "php-cs-fixer fix",
+        "generate": "@php tools/generate.php",
+        "generate:check": "@php tools/generate.php --check",
+        "docs:reference": "@php tools/generate-reference.php",
+        "docs:reference:check": "@php tools/generate-reference.php --check",
+        "check": [
+            "@generate:check",
+            "@docs:reference:check",
+            "@cs",
+            "@stan",
+            "@test"
+        ],
+        "build:phar": "@php -d phar.readonly=0 tools/build-phar.php"
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "1.0.x-dev"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

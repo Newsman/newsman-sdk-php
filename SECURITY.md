@@ -1,0 +1,31 @@
+# Security policy
+
+## Reporting a vulnerability
+
+Please do not open a public issue for a security problem. Report it privately by email to
+[info@newsman.com](mailto:info@newsman.com), with the steps to reproduce it and the version of
+the package.
+
+## Supported versions
+
+Fixes are made on the latest released version.
+
+## What the SDK does to protect an account
+
+- The API token is sent only in the `Authorization` header, only over https (plain http is
+  accepted for a loopback address, for tests), and never to another host: redirects are not
+  followed.
+- The TLS certificate is always verified; this cannot be switched off.
+- The token is masked in `var_dump()` and in logs, and on PHP 8.2 and above in the stack traces
+  of exceptions. Parameters and answers are never logged.
+- The command line tool keeps saved tokens in a file only its owner can read, asks before an
+  operation that sends messages or deletes, and has a read-only mode.
+- The MCP server is read-only unless it is started with `--allow-writes`.
+
+## What stays with you
+
+- Keep the API key out of source control and out of command lines that other users of the
+  machine can see.
+- NewsMAN's webhook calls carry no signature the SDK could verify: use a secret in the webhook
+  URL and compare it with `WebhookParser::isSecretValid()`.
+- Give an AI agent a key and a set of operations no wider than its job.

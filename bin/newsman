@@ -1,0 +1,37 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * The NewsMAN command line tool. Run "newsman help".
+ */
+
+if (PHP_VERSION_ID < 70400) {
+    fwrite(STDERR, 'The NewsMAN command line tool needs PHP 7.4 or above; this is PHP ' . PHP_VERSION . ".\n");
+    exit(1);
+}
+
+(static function (): void {
+    // Inside the SDK repository, or installed as a dependency of a project.
+    foreach ([__DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php'] as $autoload) {
+        if (is_file($autoload)) {
+            require_once $autoload;
+
+            return;
+        }
+    }
+
+    // A plain copy of the SDK without Composer: it has no dependencies, so its classes are loaded from src/.
+    spl_autoload_register(static function (string $class): void {
+        $prefix = 'Newsman\\Sdk\\';
+        if (0 === strpos($class, $prefix)) {
+            $file = __DIR__ . '/../src/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+            if (is_file($file)) {
+                require_once $file;
+            }
+        }
+    });
+})();
+
+exit((new Newsman\Sdk\Cli\Application())->run(array_slice($argv, 1)));
