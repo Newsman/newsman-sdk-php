@@ -65,7 +65,7 @@ return [
         $queuedNotSent,
     ],
     'transactional.messageSendRaw' => [
-        'Give recipients as a list of plain addresses: ["john@example.org"]. With the {email, name} items the description asks for, the answer has an "invalid" item (reason "Invalid regex email") and a "queued" item for the same recipient, and nothing is delivered or written to the history. The older reference of NewsMAN (https://kb.newsmansmtp.com/api/1.0/message.send_raw) shows plain addresses too. TransactionalMailer::sendRaw() and the mailer bridges send plain addresses.',
+        'Give recipients as a list of plain addresses: ["john@example.org"]. {email, name} items, which the description shows, are refused with an error that asks for a list of email strings. TransactionalMailer::sendRaw() and the mailer bridges send plain addresses.',
         $smtpAccount,
         $queuedNotSent,
     ],
