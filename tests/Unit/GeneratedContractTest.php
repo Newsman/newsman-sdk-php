@@ -31,7 +31,7 @@ final class GeneratedContractTest extends TestCase
         sort($generated);
 
         self::assertSame($operations, $generated);
-        self::assertCount(212, $generated);
+        self::assertCount(218, $generated);
     }
 
     public function testEveryNamespaceHasAnAccessorOnTheClient(): void

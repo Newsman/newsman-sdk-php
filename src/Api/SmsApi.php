@@ -35,10 +35,12 @@ final class SmsApi
      * @param int|string $listId The ID of the list for which to get the campaigns
      * @param string|bool $startDate Start of the period between which the campaign was created
      * @param string|bool $stopDate End of the period between which the campaign was created
-     * @param int|string|bool $status Status of newsletter can be: - `all` - all newsletters - `-1` - cancelled - `0`
-     *        - unconfirmed (new) - `1` - confirmed - `2` - sending - `3` - paused - `4` -
-     *        resumed sending - `5` - sent (finished) - a comma separated combination of
-     *        previous statuses, eg: `1,5`
+     * @param int|string|bool $status Status of campaign, as a number or a word (case-insensitive): - `all` or `any` -
+     *        all campaigns (also when empty, null or false) - `-1` or `cancelled` - `0` or
+     *        `unconfirmed` (new) - `1` or `confirmed` (also when true) - `2` or `sending` -
+     *        `3` or `paused` - `4` or `resumed` (resumed sending) - `5` or `sent` (finished)
+     *        - a comma separated combination of the above, eg: `1,5` or `confirmed,sent` Any
+     *        other value is refused with error 1318.
      * @param array{start?: int|string, limit?: int|string} $optionalParams Optional parameters:
      *        - start: Optional, for large lists. The page number to start. Defaults to first page
      *          (page = 0).
@@ -52,6 +54,8 @@ final class SmsApi
      * @throws ApiException When NewsMAN refuses the call. Codes of this method:
      *        - 101: Not allowed for list_id = %s
      *        - 108: List %s has been deleted / Not allowed for list_id = %s
+     *        - 1318: Invalid status: use -1 to 5 or cancelled, unconfirmed, confirmed, sending,
+     *          paused, resumed, sent, comma separated, or all
      * @throws NewsmanException For every other failure (network, unexpected response, bad input)
      */
     public function allCampaigns($listId, $startDate, $stopDate, $status, array $optionalParams = [])
@@ -133,9 +137,14 @@ final class SmsApi
      * API operation: sms.campaignSubscribersHistory (GET)
      *
      * @param int|string $campaignId The ID of the campaign for which to get the history
-     * @param int|string $count number of entries to return. Use for pagination. Maximum value is 5000
-     * @param string $beforeTimestamp If greater than 0, only entries before this timestamp (microtime) will de
-     *        returned. Use for pagination. Example: 1503058928.0391
+     * @param int|string $count Number of entries to return, a whole number from 1 to 5000. Any other value is
+     *        refused (error 12).
+     * @param string $beforeTimestamp Cursor for paging, newest first. Pass the `history_id` (recommended) or the
+     *        `timestamp` of the last entry received; only older entries are returned. Only
+     *        the `history_id` pages exactly: with a `timestamp`, entries written up to about
+     *        0.1 ms before it may be skipped. A timestamp is seconds with an optional
+     *        fraction (`1503058928`, `1503058928.0391`). Empty, null or 0: start from the
+     *        newest entry. Any other value is refused (error 12).
      *
      * @return array<int, mixed> array Hash array, each history item contains the following fields: subscriber_id
      *         - the subscriber id, email - the subscriber email, newsletter_id - the id the
@@ -143,12 +152,13 @@ final class SmsApi
      *         action was made, newsletter_subject - the subject the newsletter on which the
      *         action was made, date - the date of the action (YYYY-mm-dd HH:ii:ss), action -
      *         the type of the action (send, view, click, bounce, spam, unsubscribe), timestamp
-     *         - the date of the action in microtime timestamp format, should be used for
-     *         pagination
+     *         - the date of the action as a Unix timestamp with a fraction, history_id - the
+     *         id of the history entry; both can be used for pagination
      *
      * @throws ApiException When NewsMAN refuses the call. Codes of this method:
      *        - 131: No such newsletter with ID: %s. / No such campaign with ID: %s
-     *        - 12: Count cannot be higher than 5000
+     *        - 12: Count must be between 1 and 5000 / Invalid before_timestamp: use seconds with an
+     *          optional fraction, or a history_id
      * @throws NewsmanException For every other failure (network, unexpected response, bad input)
      */
     public function campaignSubscribersHistory($campaignId, $count, $beforeTimestamp)

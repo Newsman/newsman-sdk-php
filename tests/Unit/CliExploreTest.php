@@ -78,7 +78,7 @@ final class CliExploreTest extends CliTestCase
         [$exit, $out] = $this->cli(['list-methods', '--read', '--names']);
 
         $this->assertSame(0, $exit);
-        $this->assertCount(95, explode("\n", trim($out)));
+        $this->assertCount(96, explode("\n", trim($out)));
     }
 
     public function testListMethodsCanListANamespaceAsJson(): void

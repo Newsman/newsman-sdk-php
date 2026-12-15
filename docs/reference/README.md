@@ -1,7 +1,7 @@
 # API reference
 
 Generated from the NewsMAN API description by `tools/generate-reference.php`; do not edit by
-hand. 212 operations in 17 namespaces.
+hand. 218 operations in 17 namespaces.
 
 Each operation shows its PHP call, its parameters, its answer and the error codes NewsMAN
 documents for it. "Effect" is how the SDK classifies it: `read` changes nothing, `write`
@@ -18,7 +18,7 @@ tool and the MCP server ask for confirmation before `send` and `delete`.
 | [feeds](feeds.md) | `$newsman->feeds()` | 19 |
 | [import](import.md) | `$newsman->import()` | 5 |
 | [integration](integration.md) | `$newsman->integration()` | 3 |
-| [list](list.md) | `$newsman->list()` | 17 |
+| [list](list.md) | `$newsman->list()` | 18 |
 | [newsletter](newsletter.md) | `$newsman->newsletter()` | 23 |
 | [remarketing](remarketing.md) | `$newsman->remarketing()` | 6 |
 | [segment](segment.md) | `$newsman->segment()` | 14 |
@@ -26,4 +26,4 @@ tool and the MCP server ask for confirmation before `send` and `delete`.
 | [subscriber](subscriber.md) | `$newsman->subscriber()` | 24 |
 | [transactional](transactional.md) | `$newsman->transactional()` | 18 |
 | [webhook](webhook.md) | `$newsman->webhook()` | 3 |
-| [whatsapp](whatsapp.md) | `$newsman->whatsapp()` | 17 |
+| [whatsapp](whatsapp.md) | `$newsman->whatsapp()` | 22 |

@@ -416,9 +416,10 @@ final class TransactionalApi
      *
      * @param int|string $listId The ID of the list from which to identify the SMTP account
      * @param string $mimeMessage The mime encoded message
-     * @param array<int|string, mixed> $recipients Array containing the message recipients. Each item must be an array with the
-     *        following keys: - `email` (required) - `name` (optional, may be empty string) -
-     *        `params` (optional - key / value array with props)
+     * @param array<int|string, mixed> $recipients Array of the recipients' email addresses, as strings (for example
+     *        `["john@example.com"]`). Names and per-recipient params aren't supported here:
+     *        the MIME message carries its own headers. An item that isn't a non-empty string
+     *        is refused with error 17002.
      * @param array{account_id?: string|bool} $optionalParams Optional parameters:
      *        - account_id: The id of a specific SMTP ACCOUNT through which to send (optional).
      *
@@ -431,7 +432,7 @@ final class TransactionalApi
      *        - 17003: Could not find the SMTP account
      *        - 17004: The SMTP account is inactive
      *        - 17001: Message may not be empty
-     *        - 17002: Recipients may not be empty
+     *        - 17002: Recipients may not be empty / Recipients must be email address strings
      *        - 17005: Could not send message: [error_reason]
      * @throws NewsmanException For every other failure (network, unexpected response, bad input)
      */

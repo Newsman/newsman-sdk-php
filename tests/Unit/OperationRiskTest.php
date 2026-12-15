@@ -11,7 +11,7 @@ final class OperationRiskTest extends TestCase
 {
     public function testEveryOperationHasAnEffect(): void
     {
-        $this->assertSame(212, array_sum($this->counts()));
+        $this->assertSame(218, array_sum($this->counts()));
     }
 
     /**
@@ -28,8 +28,8 @@ final class OperationRiskTest extends TestCase
     public static function effectCounts(): array
     {
         return [
-            'read' => ['read', 95],
-            'send' => ['send', 21],
+            'read' => ['read', 96],
+            'send' => ['send', 26],
             'delete' => ['delete', 33],
             'write' => ['write', 63],
         ];

@@ -34,6 +34,16 @@ return [
             30,
             3600,
         ],
+        'remarketing.saveOrders' => [
+            'remarketing.saveOrders,remarketing.saveOrdersFromXML',
+            30,
+            60,
+        ],
+        'remarketing.saveOrdersFromXML' => [
+            'remarketing.saveOrders,remarketing.saveOrdersFromXML',
+            30,
+            60,
+        ],
         'segment.all' => [
             'segment.all',
             20,
@@ -49,8 +59,6 @@ return [
         'remarketing.clearCart',
         'remarketing.getSettings',
         'remarketing.saveOrder',
-        'remarketing.saveOrders',
-        'remarketing.saveOrdersFromXML',
         'remarketing.setPurchaseStatus',
         'sms.sendone',
     ],

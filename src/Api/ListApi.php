@@ -181,13 +181,41 @@ final class ListApi
     }
 
     /**
+     * Returns the names of the tags saved for the subscribers of a list.
+     *
+     * Returns the names of the tags saved for the subscribers of a list. It can include tags that no
+     * subscriber has any more. The names can be sent as they are to `subscriber.addTags` and
+     * `subscriber.removeTags`, except a name that itself starts with `tag_`, which they refuse.
+     *
+     * API operation: list.getSubscriberTags (GET)
+     *
+     * @param int|string $listId The ID of the list from which to identify the SMTP account
+     *
+     * @return array<int, mixed> array List of tag names
+     *
+     * @throws ApiException When NewsMAN refuses the call. Codes of this method:
+     *        - 101: Not allowed for list_id = %s / No such list with ID: %s
+     *        - 108: List %s has been deleted / Not allowed for list_id = %s
+     * @throws NewsmanException For every other failure (network, unexpected response, bad input)
+     */
+    public function getSubscriberTags($listId)
+    {
+        return $this->client->call('list.getSubscriberTags', [
+            'list_id' => $listId,
+        ]);
+    }
+
+    /**
      * Returns the custom variables for the subscribers of a list.
+     *
+     * Returns the custom variables for the subscribers of a list. Tags and the variables NewsMAN uses
+     * internally are not included; for tags use `list.getSubscriberTags`.
      *
      * API operation: list.getSubscriberVariables (GET)
      *
      * @param int|string $listId The ID of the list for which to get the variables
      *
-     * @return array<int, mixed> array Hash array
+     * @return array<int, mixed> array List of variables, each with its name and type
      *
      * @throws ApiException When NewsMAN refuses the call. Codes of this method:
      *        - 101: Not allowed for list_id = %s / No such list with ID: %s
@@ -207,7 +235,11 @@ final class ListApi
      * API operation: list.getSubscribers (GET)
      *
      * @param int|string $listId The ID of the list for which to get the subscribers
-     * @param string $status Can be: subscribed, unsubscribed, bounced, spam, inactivated (lowercase)
+     * @param string $status The subscribers to return (case-insensitive): - `subscribed` - subscribed,
+     *        active and not bounced (the default when the value is empty or null) -
+     *        `unsubscribed` - unsubscribed - `bounced` - bounced - `inactivated` - inactive
+     *        (the response labels them `inactive`) Any other value is refused with error 110.
+     *        Subscribers who reported spam are listed by `download.reported_spam`.
      * @param string|null $since Date since joining the list (>=), UTC date, format: YYYY-MM-DD HH:mm:ss
      * @param int|null $startPage Optional, for large lists. The page number to start. Defaults to first page
      *        (page = 0).
@@ -221,6 +253,7 @@ final class ListApi
      * @throws ApiException When NewsMAN refuses the call. Codes of this method:
      *        - 101: Not allowed for list_id = %s
      *        - 108: List %s has been deleted / Not allowed for list_id = %s
+     *        - 110: Invalid status: use subscribed, unsubscribed, bounced or inactivated
      *        - 137: Invalid date/time
      *        - 801: Database error / Please start from the first page and traverse pages
      *          consecutively. The first page is 0
@@ -371,9 +404,14 @@ final class ListApi
      * API operation: list.subscribersHistory (GET)
      *
      * @param int|string $listId The ID of the list for which to get the history
-     * @param int|string $count number of entries to return. Use for pagination. Maximum value is 5000
-     * @param string $beforeTimestamp If greater than 0, only entries before this timestamp (microtime) will de
-     *        returned. Use for pagination. Example: 1503058928.0391
+     * @param int|string $count Number of entries to return, a whole number from 1 to 5000. Any other value is
+     *        refused (error 12).
+     * @param string $beforeTimestamp Cursor for paging, newest first. Pass the `history_id` (recommended) or the
+     *        `timestamp` of the last entry received; only older entries are returned. Only
+     *        the `history_id` pages exactly: with a `timestamp`, entries written up to about
+     *        0.1 ms before it may be skipped. A timestamp is seconds with an optional
+     *        fraction (`1503058928`, `1503058928.0391`). Empty, null or 0: start from the
+     *        newest entry. Any other value is refused (error 12).
      *
      * @return array<int, mixed> array Hash array, each history item contains the following fields: subscriber_id
      *         - the subscriber id, email - the subscriber email, newsletter_id - the id the
@@ -381,13 +419,14 @@ final class ListApi
      *         action was made, newsletter_subject - the subject the newsletter on which the
      *         action was made, date - the date of the action (YYYY-mm-dd HH:ii:ss), action -
      *         the type of the action (send, view, click, bounce, spam, unsubscribe), timestamp
-     *         - the date of the action in microtime timestamp format, should be used for
-     *         pagination
+     *         - the date of the action as a Unix timestamp with a fraction, history_id - the
+     *         id of the history entry; both can be used for pagination
      *
      * @throws ApiException When NewsMAN refuses the call. Codes of this method:
      *        - 101: Not allowed for list_id = %s / No such list with ID: %s
      *        - 108: List %s has been deleted / Not allowed for list_id = %s
-     *        - 12: Count cannot be higher than 5000
+     *        - 12: Count must be between 1 and 5000 / Invalid before_timestamp: use seconds with an
+     *          optional fraction, or a history_id
      * @throws NewsmanException For every other failure (network, unexpected response, bad input)
      */
     public function subscribersHistory($listId, $count, $beforeTimestamp)

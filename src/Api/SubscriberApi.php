@@ -33,7 +33,7 @@ final class SubscriberApi
      * API operation: subscriber.addTag (POST)
      *
      * @param int|string $subscriberId The ID of the subscriber for which to set the tag
-     * @param string $tag String representing the tag name.
+     * @param string $tag String representing the tag name. It cannot start with `tag_`.
      *
      * @return bool boolean True if update was ok, false otherwise
      *
@@ -42,7 +42,8 @@ final class SubscriberApi
      *        - 108: List %s has been deleted / Not allowed for list_id = %s
      *        - 129: Not allowed for subscriber with ID: %s
      *        - 121: Could not load subscriber
-     *        - 124: INTERNAL ERROR / Could not update props / No tag specified
+     *        - 124: INTERNAL ERROR / Could not update props / No tag specified / Tag names cannot
+     *          start with tag_
      * @throws NewsmanException For every other failure (network, unexpected response, bad input)
      */
     public function addTag($subscriberId, $tag)
@@ -59,7 +60,7 @@ final class SubscriberApi
      * API operation: subscriber.addTags (POST)
      *
      * @param int|string $subscriberId The ID of the subscriber for which to set the tags
-     * @param array<int, mixed> $tags Array with tags.
+     * @param array<int, mixed> $tags Array with tags. A tag name cannot start with `tag_`.
      *
      * @return bool boolean True if update was ok, false otherwise
      *
@@ -68,7 +69,8 @@ final class SubscriberApi
      *        - 108: List %s has been deleted / Not allowed for list_id = %s
      *        - 129: Not allowed for subscriber with ID: %s
      *        - 121: Could not load subscriber
-     *        - 124: INTERNAL ERROR / Could not update props / No tags specified
+     *        - 124: INTERNAL ERROR / Could not update props / No tags specified / Tag names cannot
+     *          start with tag_
      * @throws NewsmanException For every other failure (network, unexpected response, bad input)
      */
     public function addTags($subscriberId, $tags)
@@ -247,7 +249,7 @@ final class SubscriberApi
      *
      * API operation: subscriber.getSubscribersBatch (GET)
      *
-     * @param int|string $listId The ID of the list to which belong the subscribers whose props are to be updated
+     * @param int|string $listId The ID of the list to which the subscribers belong
      * @param array<int, mixed> $subscribers Array containing emails or subscriber ids
      *
      * @return array<int, mixed> array containing data for the found subscribers
@@ -420,7 +422,7 @@ final class SubscriberApi
      * API operation: subscriber.removeTag (POST)
      *
      * @param int|string $subscriberId The ID of the subscriber for which to set the tags
-     * @param string $tag The tag name.
+     * @param string $tag The tag name. It cannot start with `tag_`.
      *
      * @return bool boolean True if update was ok, false otherwise
      *
@@ -428,7 +430,7 @@ final class SubscriberApi
      *        - 101: Not allowed for list_id = %s
      *        - 108: List %s has been deleted / Not allowed for list_id = %s
      *        - 129: Not allowed for subscriber with ID: %s
-     *        - 124: No tag specified / No tags specified
+     *        - 124: No tag specified / No tags specified / Tag names cannot start with tag_
      * @throws NewsmanException For every other failure (network, unexpected response, bad input)
      */
     public function removeTag($subscriberId, $tag)
@@ -445,7 +447,7 @@ final class SubscriberApi
      * API operation: subscriber.removeTags (POST)
      *
      * @param int|string $subscriberId The ID of the subscriber for which to set the tags
-     * @param array<int, mixed> $tags Array with tags.
+     * @param array<int, mixed> $tags Array with tags. A tag name cannot start with `tag_`.
      *
      * @return bool boolean True if update was ok, false otherwise
      *
@@ -453,7 +455,7 @@ final class SubscriberApi
      *        - 101: Not allowed for list_id = %s
      *        - 108: List %s has been deleted / Not allowed for list_id = %s
      *        - 129: Not allowed for subscriber with ID: %s
-     *        - 124: No tags specified
+     *        - 124: No tags specified / Tag names cannot start with tag_
      * @throws NewsmanException For every other failure (network, unexpected response, bad input)
      */
     public function removeTags($subscriberId, $tags)

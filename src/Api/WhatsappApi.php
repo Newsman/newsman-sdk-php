@@ -129,6 +129,9 @@ final class WhatsappApi
     /**
      * Returns allowed mapping keys for a list (built-ins + custom list fields).
      *
+     * Returns allowed mapping keys for a list (built-ins + custom list fields). Tags and the variables
+     * NewsMAN uses internally are not included
+     *
      * API operation: whatsapp.getMappingOptions (GET)
      *
      * @param int|string $listId The list ID
@@ -226,6 +229,149 @@ final class WhatsappApi
     {
         return $this->client->call('whatsapp.listCatalogProducts', [
             'list_id' => $listId,
+        ] + $optionalParams);
+    }
+
+    /**
+     * Sends a WhatsApp session audio message (aac, amr, mp3, m4a or ogg) inside the 24-hour customer-care
+     * window.
+     *
+     * Sends a WhatsApp session audio message (aac, amr, mp3, m4a or ogg) inside the 24-hour customer-care
+     * window. Uploads audio_base64 to Meta media then sends type=audio. mime_type is required unless
+     * audio_base64 is a data:audio/...;base64 URL. Max decoded size 16MB. Does not trigger automations.
+     *
+     * API operation: whatsapp.sendAudio (POST)
+     *
+     * @param int|string $listId The ID of the list from which to identify the SMTP account
+     * @param string $to Recipient phone number (digits only; non-digits are stripped)
+     * @param string $audioBase64 Audio bytes as base64, or a data:audio/...;base64,... string. The type must be
+     *        written without parameters such as codecs=opus
+     * @param array{mime_type?: string, phone_number_id?: string} $optionalParams Optional parameters:
+     *        - mime_type: (Optional if data URL) audio/aac, audio/amr, audio/mpeg, audio/mp4 or
+     *          audio/ogg, without parameters such as codecs=opus
+     *        - phone_number_id: (Optional) Meta phone_number_id to send from. If missing, uses the
+     *          list default or the first available number
+     *
+     * @return array<int|string, mixed> struct|array Object with success, message_id, phone_number_id, media_id and
+     *         response
+     *
+     * @throws ApiException When NewsMAN refuses the call. Codes of this method:
+     *        - 101: Not allowed for list_id = %s / No such list with ID: %s
+     *        - 108: List %s has been deleted / Not allowed for list_id = %s
+     *        - 203: Could not create temp file for media / Could not write temp media file
+     *        - 206: Audio exceeds maximum size of 16777216 bytes / Invalid audio_base64 / Invalid
+     *          phone_number_id for this list WhatsApp business
+     *        - 304: Missing audio_base64 / Missing mime_type / Missing recipient phone number / ...
+     *        - 21001: WhatsApp 24-hour customer care window is closed; send an approved template
+     *          instead
+     *        - 21002: Unsupported audio type: %s
+     *        - 21003: Failed to send WhatsApp audio message
+     * @throws NewsmanException For every other failure (network, unexpected response, bad input)
+     */
+    public function sendAudio($listId, $to, $audioBase64, array $optionalParams = [])
+    {
+        return $this->client->call('whatsapp.sendAudio', [
+            'list_id' => $listId,
+            'to' => $to,
+            'audio_base64' => $audioBase64,
+        ] + $optionalParams);
+    }
+
+    /**
+     * Sends a WhatsApp session document (PDF, TXT, DOC/DOCX, XLS/XLSX or PPT/PPTX) inside the 24-hour
+     * customer-care window.
+     *
+     * Sends a WhatsApp session document (PDF, TXT, DOC/DOCX, XLS/XLSX or PPT/PPTX) inside the 24-hour
+     * customer-care window. Uploads document_base64 to Meta media then sends type=document. Max decoded
+     * size 16MB. Does not trigger automations.
+     *
+     * API operation: whatsapp.sendDocument (POST)
+     *
+     * @param int|string $listId The ID of the list from which to identify the SMTP account
+     * @param string $to Recipient phone number (digits only; non-digits are stripped)
+     * @param string $documentBase64 Document bytes as base64, or a data:<type>;base64,... string
+     * @param array{mime_type?: string, caption?: string, filename?: string, phone_number_id?: string} $optionalParams Optional parameters:
+     *        - mime_type: (Optional) application/pdf, text/plain, application/msword,
+     *          application/vnd.openxmlformats-officedocument.wordprocessingml.document,
+     *          application/vnd.ms-excel,
+     *          application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,
+     *          application/vnd.ms-powerpoint or
+     *          application/vnd.openxmlformats-officedocument.presentationml.presentation. If missing,
+     *          the type of the data URL is used, otherwise application/pdf
+     *        - caption: (Optional) Caption shown with the document
+     *        - filename: (Optional) Filename shown in WhatsApp. Characters other than unaccented
+     *          letters, digits, dots, hyphens and underscores are replaced with underscores, and the
+     *          extension of the document type is added when it is missing. If missing, the recipient
+     *          sees a generated name, so it is best to send it
+     *        - phone_number_id: (Optional) Meta phone_number_id to send from. If missing, uses the
+     *          list default or the first available number
+     *
+     * @return array<int|string, mixed> struct|array Object with success, message_id, phone_number_id, media_id and
+     *         response
+     *
+     * @throws ApiException When NewsMAN refuses the call. Codes of this method:
+     *        - 101: Not allowed for list_id = %s / No such list with ID: %s
+     *        - 108: List %s has been deleted / Not allowed for list_id = %s
+     *        - 203: Could not create temp file for document / Could not write temp document file
+     *        - 206: Document exceeds maximum size of 16777216 bytes / Invalid document_base64 /
+     *          Invalid phone_number_id for this list WhatsApp business
+     *        - 304: Missing document_base64 / Missing recipient phone number / WhatsApp not
+     *          configured for this list (missing access token) / ...
+     *        - 21001: WhatsApp 24-hour customer care window is closed; send an approved template
+     *          instead
+     *        - 21002: Unsupported document type: %s
+     *        - 21003: Failed to send WhatsApp document message
+     * @throws NewsmanException For every other failure (network, unexpected response, bad input)
+     */
+    public function sendDocument($listId, $to, $documentBase64, array $optionalParams = [])
+    {
+        return $this->client->call('whatsapp.sendDocument', [
+            'list_id' => $listId,
+            'to' => $to,
+            'document_base64' => $documentBase64,
+        ] + $optionalParams);
+    }
+
+    /**
+     * Sends a WhatsApp session image inside the 24-hour customer-care window.
+     *
+     * Sends a WhatsApp session image inside the 24-hour customer-care window. Uploads image_base64 to Meta
+     * media then sends type=image. mime_type is required unless image_base64 is a data:image/...;base64
+     * URL. Max decoded size 5MB. Does not trigger automations.
+     *
+     * API operation: whatsapp.sendImage (POST)
+     *
+     * @param int|string $listId The ID of the list from which to identify the SMTP account
+     * @param string $to Recipient phone number (digits only; non-digits are stripped)
+     * @param string $imageBase64 Image bytes as base64, or a data:image/...;base64,... string
+     * @param array{mime_type?: string, caption?: string, phone_number_id?: string} $optionalParams Optional parameters:
+     *        - mime_type: (Optional if data URL) image/jpeg, image/png, image/webp, or image/gif
+     *        - caption: (Optional) Caption shown with the image
+     *        - phone_number_id: (Optional) Meta phone_number_id to send from. If missing, uses the
+     *          list default or the first available number
+     *
+     * @return array<int|string, mixed> struct|array Object with success, message_id, phone_number_id, media_id and
+     *         response
+     *
+     * @throws ApiException When NewsMAN refuses the call. Codes of this method:
+     *        - 101: Not allowed for list_id = %s / No such list with ID: %s
+     *        - 108: List %s has been deleted / Not allowed for list_id = %s
+     *        - 203: Could not create temp file for image / Could not write temp image file
+     *        - 206: Image exceeds maximum size of 5242880 bytes / Invalid image_base64 / Invalid
+     *          phone_number_id for this list WhatsApp business
+     *        - 304: Missing image_base64 / Missing mime_type / Missing recipient phone number / ...
+     *        - 21001: WhatsApp 24-hour customer care window is closed; send an approved template
+     *          instead
+     *        - 21002: Unsupported image type: %s
+     *        - 21003: Failed to send WhatsApp image message
+     * @throws NewsmanException For every other failure (network, unexpected response, bad input)
+     */
+    public function sendImage($listId, $to, $imageBase64, array $optionalParams = [])
+    {
+        return $this->client->call('whatsapp.sendImage', [
+            'list_id' => $listId,
+            'to' => $to,
+            'image_base64' => $imageBase64,
         ] + $optionalParams);
     }
 
@@ -328,6 +474,49 @@ final class WhatsappApi
     }
 
     /**
+     * Sends a WhatsApp session sticker (WebP) inside the 24-hour customer-care window.
+     *
+     * Sends a WhatsApp session sticker (WebP) inside the 24-hour customer-care window. Uploads
+     * sticker_base64 to Meta media then sends type=sticker. Max decoded size 500KB. Does not trigger
+     * automations.
+     *
+     * API operation: whatsapp.sendSticker (POST)
+     *
+     * @param int|string $listId The ID of the list from which to identify the SMTP account
+     * @param string $to Recipient phone number (digits only; non-digits are stripped)
+     * @param string $stickerBase64 WebP bytes as base64, or a data:image/webp;base64,... string
+     * @param array{mime_type?: string, phone_number_id?: string} $optionalParams Optional parameters:
+     *        - mime_type: (Optional) Only image/webp, which is also the default
+     *        - phone_number_id: (Optional) Meta phone_number_id to send from. If missing, uses the
+     *          list default or the first available number
+     *
+     * @return array<int|string, mixed> struct|array Object with success, message_id, phone_number_id, media_id and
+     *         response
+     *
+     * @throws ApiException When NewsMAN refuses the call. Codes of this method:
+     *        - 101: Not allowed for list_id = %s / No such list with ID: %s
+     *        - 108: List %s has been deleted / Not allowed for list_id = %s
+     *        - 203: Could not create temp file for media / Could not write temp media file
+     *        - 206: Invalid phone_number_id for this list WhatsApp business / Invalid sticker_base64
+     *          / Sticker exceeds maximum size of 512000 bytes
+     *        - 304: Missing recipient phone number / Missing sticker_base64 / WhatsApp not configured
+     *          for this list (missing access token) / ...
+     *        - 21001: WhatsApp 24-hour customer care window is closed; send an approved template
+     *          instead
+     *        - 21002: Unsupported sticker type: %s
+     *        - 21003: Failed to send WhatsApp sticker message
+     * @throws NewsmanException For every other failure (network, unexpected response, bad input)
+     */
+    public function sendSticker($listId, $to, $stickerBase64, array $optionalParams = [])
+    {
+        return $this->client->call('whatsapp.sendSticker', [
+            'list_id' => $listId,
+            'to' => $to,
+            'sticker_base64' => $stickerBase64,
+        ] + $optionalParams);
+    }
+
+    /**
      * Sends a WhatsApp template message through Meta Cloud API.
      *
      * Sends a WhatsApp template message through Meta Cloud API. Does not trigger automations.
@@ -355,11 +544,13 @@ final class WhatsappApi
      *        - 108: List %s has been deleted / Not allowed for list_id = %s
      *        - 12: body_params entries must be scalar values / body_params must be an array
      *        - 121: No such subscriber with ID: %s
-     *        - 203: Failed to send WhatsApp template message: %s / Invalid response from WhatsApp
-     *          send API
+     *        - 203: Invalid response from WhatsApp send API
      *        - 206: Invalid phone_number_id for this list WhatsApp business
      *        - 304: Missing recipient phone number / Missing template_name / WhatsApp not configured
      *          for this list (missing access token) / ...
+     *        - 21001: WhatsApp 24-hour customer care window is closed; send an approved template
+     *          instead
+     *        - 21003: Failed to send WhatsApp template message
      *        - 21004: WhatsApp marketing messages stopped for this recipient
      * @throws NewsmanException For every other failure (network, unexpected response, bad input)
      */
@@ -369,6 +560,53 @@ final class WhatsappApi
             'list_id' => $listId,
             'to' => $to,
             'template_name' => $templateName,
+        ] + $optionalParams);
+    }
+
+    /**
+     * Sends a WhatsApp session video (mp4 or 3gpp with H.264 video and AAC audio) inside the 24-hour
+     * customer-care window.
+     *
+     * Sends a WhatsApp session video (mp4 or 3gpp with H.264 video and AAC audio) inside the 24-hour
+     * customer-care window. Uploads video_base64 to Meta media then sends type=video. mime_type is
+     * required unless video_base64 is a data:video/...;base64 URL. Max decoded size 16MB. Meta doesn't
+     * accept HEVC/H.265 video; it is refused before the upload when it is detected. Does not trigger
+     * automations.
+     *
+     * API operation: whatsapp.sendVideo (POST)
+     *
+     * @param int|string $listId The ID of the list from which to identify the SMTP account
+     * @param string $to Recipient phone number (digits only; non-digits are stripped)
+     * @param string $videoBase64 Video bytes as base64, or a data:video/...;base64,... string
+     * @param array{mime_type?: string, caption?: string, phone_number_id?: string} $optionalParams Optional parameters:
+     *        - mime_type: (Optional if data URL) video/mp4 or video/3gpp
+     *        - caption: (Optional) Caption shown with the video
+     *        - phone_number_id: (Optional) Meta phone_number_id to send from. If missing, uses the
+     *          list default or the first available number
+     *
+     * @return array<int|string, mixed> struct|array Object with success, message_id, phone_number_id, media_id and
+     *         response
+     *
+     * @throws ApiException When NewsMAN refuses the call. Codes of this method:
+     *        - 101: Not allowed for list_id = %s / No such list with ID: %s
+     *        - 108: List %s has been deleted / Not allowed for list_id = %s
+     *        - 203: Could not create temp file for media / Could not write temp media file
+     *        - 206: Invalid phone_number_id for this list WhatsApp business / Invalid video_base64 /
+     *          Video exceeds maximum size of 16777216 bytes
+     *        - 304: Missing mime_type / Missing recipient phone number / Missing video_base64 / ...
+     *        - 21001: WhatsApp 24-hour customer care window is closed; send an approved template
+     *          instead
+     *        - 21002: Unsupported video type: %s / WhatsApp rejects HEVC/H.265 video (Meta 131053).
+     *          Re-encode as H.264/AAC in an MP4 or 3GP container before send.
+     *        - 21003: Failed to send WhatsApp video message
+     * @throws NewsmanException For every other failure (network, unexpected response, bad input)
+     */
+    public function sendVideo($listId, $to, $videoBase64, array $optionalParams = [])
+    {
+        return $this->client->call('whatsapp.sendVideo', [
+            'list_id' => $listId,
+            'to' => $to,
+            'video_base64' => $videoBase64,
         ] + $optionalParams);
     }
 
@@ -463,7 +701,8 @@ final class WhatsappApi
      *
      * @param int|string $listId The ID of the list with WhatsApp configured
      * @param array{status?: string} $optionalParams Optional parameters:
-     *        - status: (Optional) Status filter (e.g. approved, pending, rejected). Default: all
+     *        - status: (Optional) Status filter (e.g. approved, pending, rejected). `all`, empty,
+     *          `false` or `null` means no filter. Default: all
      *
      * @return array<int, mixed> An array of templates
      *

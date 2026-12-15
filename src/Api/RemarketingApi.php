@@ -146,10 +146,10 @@ final class RemarketingApi
      * Only purchases with validated data will be saved. Saving the purchases will be done in the
      * background.
      *
-     * **Rate limit:** calls to this method are not counted against any limit.
+     * **Rate limit:** 30 calls per minute, counted together with `remarketing.saveOrdersFromXML`.
      *
      * API operation: remarketing.saveOrders (POST)
-     * Rate limit: not counted against the account limit.
+     * Rate limit: 30 calls per minute, shared with remarketing.saveOrdersFromXML.
      *
      * @param int|string $listId The ID of the list linked to the website for which to save the orders
      * @param array<int, mixed> $orders Array containing the orders. Each element should be an array containing the
@@ -205,10 +205,10 @@ final class RemarketingApi
      * that are linked to the website. Only purchases with validated data will be saved. Saving the
      * purchases will be done in the background.
      *
-     * **Rate limit:** calls to this method are not counted against any limit.
+     * **Rate limit:** 30 calls per minute, counted together with `remarketing.saveOrders`.
      *
      * API operation: remarketing.saveOrdersFromXML (POST)
-     * Rate limit: not counted against the account limit.
+     * Rate limit: 30 calls per minute, shared with remarketing.saveOrders.
      *
      * @param int|string $listId The ID of the list linked to the website for which to save the orders
      * @param string $ordersXml An XML-formatted string containing one or more customer orders to be imported in

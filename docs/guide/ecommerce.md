@@ -32,6 +32,10 @@ $results = $sync->saveOrders($listId, $orders);        // any iterable of Order 
 
 `$listId` is the list linked to the website in NewsMAN.
 
+A call carries up to 5000 orders, and NewsMAN takes 30 such calls a minute (together with
+`remarketing.saveOrdersFromXML`). For a very long history, give the client a rate limiter (see
+[Rate limits](configuration.md#rate-limits)) so the calls are paced instead of refused.
+
 - `total()` is what the buyer pays in the end: after discounts and with shipping.
 - `createdAt()` takes a date object or text. A date object is sent as `YYYY-MM-DD HH:MM:SS` in
   the time zone the object has, without the offset; text is sent as it is.

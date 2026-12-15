@@ -450,15 +450,15 @@ return [
                 'example' => 'all',
             ],
             'status' => [
-                'description' => 'Status of workflow can be: - `all` - all workflows - `0` - inactive - `1` - active',
+                'description' => 'Status of workflow can be (case-insensitive): - `all`, `any`, `null` or empty - all workflows - `0`, `false` or `inactive` - inactive workflows - `1`, `true`, `active` or any other value - active workflows',
                 'example' => 'all',
             ],
             'start_date' => [
-                'description' => 'Start of the period between which the workflow was updated',
+                'description' => 'Start of the period between which the workflow was updated: a date (YYYY-MM-DD, optionally with a time) or a Unix timestamp. A value made only of digits is read as a timestamp. False, null, 0 or empty - no limit. Any other value is refused (error 137).',
                 'example' => false,
             ],
             'stop_date' => [
-                'description' => 'End of the period between which the workflow was updated',
+                'description' => 'End of the period between which the workflow was updated: a date (YYYY-MM-DD, optionally with a time) or a Unix timestamp. A date sent as YYYY-MM-DD includes that whole day. A value made only of digits is read as a timestamp. False, null, 0 or empty - no limit. Any other value is refused (error 137).',
                 'example' => false,
             ],
         ],
@@ -547,6 +547,11 @@ return [
                 'code' => 108,
                 'message' => 'Not allowed for list_id = %s',
                 'description' => 'The list does not exist on this account. Returned when the list_id passed the access check but no matching list record was found for the authenticated user; a list that exists but has been deleted returns this same code with the message "List %s has been deleted".',
+            ],
+            [
+                'code' => 137,
+                'message' => 'Invalid date/time',
+                'description' => 'start_date or stop_date is not a valid date',
             ],
             [
                 'code' => 13001,
@@ -700,7 +705,7 @@ return [
             [
                 'code' => 13002,
                 'message' => 'This workflow cannot be activated: %s',
-                'description' => 'The workflow cannot be activated; the message names the reason: the free account\'s limit of active workflows is reached, an ecommerce or product-alert workflow needs the remarketing code on the website, or a sending domain used by a send_email action is not validated',
+                'description' => 'The workflow cannot be activated; the message names the reason: the free account\'s limit of active workflows is reached, an ecommerce or product-alert workflow needs the remarketing code on the website, a sending domain used by a send_email action is not validated, or the workflow holds imported conditions whose object (segment, tag, field, email step...) does not exist in this list and must be replaced or deleted in the editor first, or holds conditions that refer to an inactive or deleted step of the workflow, which must be reactivated or the conditions changed first',
             ],
             [
                 'code' => 13003,
@@ -5411,6 +5416,10 @@ john.doe@example.com',
                         'required' => true,
                         'type' => 'uri',
                     ],
+                    'metadata' => [
+                        'required' => false,
+                        'type' => 'object',
+                    ],
                     'platform_has_products' => [
                         'required' => false,
                         'type' => 'int',
@@ -5466,10 +5475,16 @@ john.doe@example.com',
         ],
         'returns' => [
             'types' => '',
-            'description' => 'The saved settings, keyed by setting name; an empty list when nothing is saved. The possible keys are the settings that getIntegrationMapping returns for the integration, and a setting that was never saved is left out. The values are returned as they were saved (an optional setting saved as null is null); older ones may be numbers where text was sent.',
+            'description' => 'The saved settings, keyed by setting name; an empty list when nothing is saved. The possible keys are the settings that getIntegrationMapping returns for the integration, and a setting that was never saved is left out. The values are returned as they were saved (an optional setting saved as null is null); older ones may be numbers where text was sent. `metadata` comes back as the object that was saved; one saved empty comes back as an empty list.',
             'example' => [
                 'api_key' => 'the_api_key',
                 'api_url' => 'https://www.example.com/api/newsman',
+                'metadata' => [
+                    'endpoints' => [
+                        '/reservation/list/',
+                        '/invoice/list/',
+                    ],
+                ],
                 'plugin_version' => '2.0',
             ],
         ],
@@ -5524,7 +5539,7 @@ john.doe@example.com',
                 'example' => 'wordpress',
             ],
             'payload' => [
-                'description' => 'Key / value array with the list integration settings which are to be updated. `api_url`, `api_key` and `plugin_version` are required on every call; an optional setting that is left out keeps its saved value. Send keys and versions as text, in quotes: a long number sent without quotes loses digits. getIntegrationMapping returns the settings of each integration. Allowed keys are: - `api_url` - The URL at which NewsMAN can call the plugin API. It must be a public https URL, and redirects are not followed. - `api_key` - the key required for API access - `plugin_version` - the plugin version (eg: 2.0) - `platform_version` - the platform version (eg: 6.9.1) - `platform_server_ip` - the server ip - `platform_language` - eg: PHP - `platform_language_version` - eg: 8.0 - `platform_has_products` - whether the website has products (only for `wordpress`): 1 or any other non-zero number, true, "yes" or "on" for yes; 0, false, "no" or "off" for no. It is saved as 1 or 0 `pynbooking` and `quicksell` accept only the three required settings.',
+                'description' => 'Key / value array with the list integration settings which are to be updated. `api_url`, `api_key` and `plugin_version` are required on every call; an optional setting that is left out keeps its saved value. Send keys and versions as text, in quotes: a long number sent without quotes loses digits. getIntegrationMapping returns the settings of each integration. Allowed keys are: - `api_url` - The URL at which NewsMAN can call the plugin API. It must be a public https URL, and redirects are not followed. - `api_key` - the key required for API access - `plugin_version` - the plugin version (eg: 2.0) - `platform_version` - the platform version (eg: 6.9.1) - `platform_server_ip` - the server ip - `platform_language` - eg: PHP - `platform_language_version` - eg: 8.0 - `platform_has_products` - whether the website has products (only for `wordpress`): 1 or any other non-zero number, true, "yes" or "on" for yes; 0, false, "no" or "off" for no. It is saved as 1 or 0 - `metadata` - optional, every integration: a JSON object with any data the plugin needs to keep, for example `{"endpoints": ["/reservation/list/", "/invoice/list/"]}`. Values may be text, numbers, booleans, null, lists and objects, at most 5 levels deep and 32 KB as JSON; keys must not be empty, contain a dot or start with `$`. Each call that sends it replaces the whole saved object; null clears it. `pynbooking` and `quicksell` accept only the three required settings and `metadata`.',
                 'example' => [
                     'api_key' => 'the_api_key',
                     'api_url' => 'https://www.example.com/api/newsman',
@@ -5581,7 +5596,7 @@ john.doe@example.com',
             [
                 'code' => 18003,
                 'message' => 'Invalid integration setting value %s for %s',
-                'description' => 'The value of a setting is not valid; the message names the value and the setting. An array or an object is never valid',
+                'description' => 'The value of a setting is not valid; the message names the value and the setting. An array or an object is valid only for `metadata`, and only as its description allows (the message then says `object` or `array`)',
             ],
             [
                 'code' => 18004,
@@ -5943,9 +5958,54 @@ john.doe@example.com',
             ],
         ],
     ],
+    'list.getSubscriberTags' => [
+        'summary' => 'Returns the names of the tags saved for the subscribers of a list.',
+        'description' => 'Returns the names of the tags saved for the subscribers of a list. It can include tags that no subscriber has any more. The names can be sent as they are to `subscriber.addTags` and `subscriber.removeTags`, except a name that itself starts with `tag_`, which they refuse.',
+        'params' => [
+            'list_id' => [
+                'description' => 'The ID of the list from which to identify the SMTP account',
+                'example' => 'my_list_id',
+            ],
+        ],
+        'returns' => [
+            'types' => 'array',
+            'description' => 'array List of tag names',
+            'example' => [
+                'vip',
+                'new_buyer',
+            ],
+        ],
+        'errors' => [
+            [
+                'code' => 407,
+                'message' => 'Missing required param list_id',
+                'description' => '`list_id` param is required',
+            ],
+            [
+                'code' => 101,
+                'message' => 'Not allowed for list_id = %s',
+                'description' => 'Invalid access to list_id',
+            ],
+            [
+                'code' => 108,
+                'message' => 'List %s has been deleted',
+                'description' => 'List ID belongs to a list which has been deleted',
+            ],
+            [
+                'code' => 108,
+                'message' => 'Not allowed for list_id = %s',
+                'description' => 'The list does not exist on this account. Returned when the list_id passed the access check but no matching list record was found for the authenticated user; a list that exists but has been deleted returns this same code with the message "List %s has been deleted".',
+            ],
+            [
+                'code' => 101,
+                'message' => 'No such list with ID: %s',
+                'description' => 'No list with the given ID exists',
+            ],
+        ],
+    ],
     'list.getSubscriberVariables' => [
         'summary' => 'Returns the custom variables for the subscribers of a list.',
-        'description' => '',
+        'description' => 'Returns the custom variables for the subscribers of a list. Tags and the variables NewsMAN uses internally are not included; for tags use `list.getSubscriberTags`.',
         'params' => [
             'list_id' => [
                 'description' => 'The ID of the list for which to get the variables',
@@ -5954,7 +6014,7 @@ john.doe@example.com',
         ],
         'returns' => [
             'types' => 'array',
-            'description' => 'array Hash array',
+            'description' => 'array List of variables, each with its name and type',
             'example' => [
                 [
                     'name' => 'my_field_1',
@@ -6011,7 +6071,7 @@ john.doe@example.com',
                 'example' => 'my_list_id',
             ],
             'status' => [
-                'description' => 'Can be: subscribed, unsubscribed, bounced, spam, inactivated (lowercase)',
+                'description' => 'The subscribers to return (case-insensitive): - `subscribed` - subscribed, active and not bounced (the default when the value is empty or null) - `unsubscribed` - unsubscribed - `bounced` - bounced - `inactivated` - inactive (the response labels them `inactive`) Any other value is refused with error 110. Subscribers who reported spam are listed by `download.reported_spam`.',
                 'example' => 'subscribed',
             ],
             'since' => [
@@ -6097,6 +6157,11 @@ john.doe@example.com',
                 'code' => 108,
                 'message' => 'Not allowed for list_id = %s',
                 'description' => 'The list does not exist on this account. Returned when the list_id passed the access check but no matching list record was found for the authenticated user; a list that exists but has been deleted returns this same code with the message "List %s has been deleted".',
+            ],
+            [
+                'code' => 110,
+                'message' => 'Invalid status: use subscribed, unsubscribed, bounced or inactivated',
+                'description' => 'The status is not one of subscribed, unsubscribed, bounced, inactivated',
             ],
             [
                 'code' => 137,
@@ -6358,22 +6423,23 @@ This method can also deliver its result as a CSV file: request `/v2/list/subscri
                 'example' => 'my_list_id',
             ],
             'count' => [
-                'description' => 'number of entries to return. Use for pagination. Maximum value is 5000',
+                'description' => 'Number of entries to return, a whole number from 1 to 5000. Any other value is refused (error 12).',
                 'example' => 2,
             ],
             'before_timestamp' => [
-                'description' => 'If greater than 0, only entries before this timestamp (microtime) will de returned. Use for pagination. Example: 1503058928.0391',
+                'description' => 'Cursor for paging, newest first. Pass the `history_id` (recommended) or the `timestamp` of the last entry received; only older entries are returned. Only the `history_id` pages exactly: with a `timestamp`, entries written up to about 0.1 ms before it may be skipped. A timestamp is seconds with an optional fraction (`1503058928`, `1503058928.0391`). Empty, null or 0: start from the newest entry. Any other value is refused (error 12).',
                 'example' => '0',
             ],
         ],
         'returns' => [
             'types' => 'array',
-            'description' => 'array Hash array, each history item contains the following fields: subscriber_id - the subscriber id, email - the subscriber email, newsletter_id - the id the newsletter on which the action was made, url - the URL of the link on which the action was made, newsletter_subject - the subject the newsletter on which the action was made, date - the date of the action (YYYY-mm-dd HH:ii:ss), action - the type of the action (send, view, click, bounce, spam, unsubscribe), timestamp - the date of the action in microtime timestamp format, should be used for pagination',
+            'description' => 'array Hash array, each history item contains the following fields: subscriber_id - the subscriber id, email - the subscriber email, newsletter_id - the id the newsletter on which the action was made, url - the URL of the link on which the action was made, newsletter_subject - the subject the newsletter on which the action was made, date - the date of the action (YYYY-mm-dd HH:ii:ss), action - the type of the action (send, view, click, bounce, spam, unsubscribe), timestamp - the date of the action as a Unix timestamp with a fraction, history_id - the id of the history entry; both can be used for pagination',
             'example' => [
                 [
                     'action' => 'view',
                     'date' => '13 Mar 2018, 17:11',
                     'email' => 'email1@example.com',
+                    'history_id' => 'a0c4e2d8-ad6c-11e9-9f3a-1b2c3d4e5f60',
                     'newsletter_id' => 10001,
                     'newsletter_subject' => 'My Subject 1',
                     'subscriber_id' => '100001',
@@ -6383,6 +6449,7 @@ This method can also deliver its result as a CSV file: request `/v2/list/subscri
                     'action' => 'view',
                     'date' => '13 Mar 2018, 17:10',
                     'email' => 'email2@example.com',
+                    'history_id' => '5af6e810-ad6c-11e9-8b1d-1b2c3d4e5f60',
                     'newsletter_id' => 10002,
                     'newsletter_subject' => 'My Subject 2',
                     'subscriber_id' => '100002',
@@ -6423,8 +6490,13 @@ This method can also deliver its result as a CSV file: request `/v2/list/subscri
             ],
             [
                 'code' => 12,
-                'message' => 'Count cannot be higher than 5000',
-                'description' => 'Count cannot be higher than 5000',
+                'message' => 'Count must be between 1 and 5000',
+                'description' => 'count is not between 1 and 5000',
+            ],
+            [
+                'code' => 12,
+                'message' => 'Invalid before_timestamp: use seconds with an optional fraction, or a history_id',
+                'description' => 'before_timestamp is neither a timestamp nor a history_id',
             ],
             [
                 'code' => 101,
@@ -6671,7 +6743,7 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'example' => '2018-05-01',
             ],
             'status' => [
-                'description' => 'Status of newsletter can be: - `all` - all newsletters - `-1` - cancelled - `0` - unconfirmed (new) - `1` - confirmed - `2` - sending - `3` - paused - `4` - resumed sending - `5` - sent (finished) - a comma separated combination of previous statuses, eg: `1,5`',
+                'description' => 'Status of newsletter, as a number or a word (case-insensitive): - `all` or `any` - all newsletters (also when empty, null or false) - `-1` or `cancelled` - `0` or `unconfirmed` (new) - `1` or `confirmed` (also when true) - `2` or `sending` - `3` or `paused` - `4` or `resumed` (resumed sending) - `5` or `sent` (finished) - a comma separated combination of the above, eg: `1,5` or `confirmed,sent` Any other value is refused with error 1318.',
                 'example' => 0,
             ],
             'start' => [
@@ -6756,6 +6828,11 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'code' => 108,
                 'message' => 'Not allowed for list_id = %s',
                 'description' => 'The list does not exist on this account. Returned when the list_id passed the access check but no matching list record was found for the authenticated user; a list that exists but has been deleted returns this same code with the message "List %s has been deleted".',
+            ],
+            [
+                'code' => 1318,
+                'message' => 'Invalid status: use -1 to 5 or cancelled, unconfirmed, confirmed, sending, paused, resumed, sent, comma separated, or all',
+                'description' => 'The status filter has a value that is not a status number or word',
             ],
         ],
         'csv' => true,
@@ -7832,22 +7909,23 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'example' => 40001,
             ],
             'count' => [
-                'description' => 'number of entries to return. Use for pagination. Maximum value is 5000',
+                'description' => 'Number of entries to return, a whole number from 1 to 5000. Any other value is refused (error 12).',
                 'example' => 2,
             ],
             'before_timestamp' => [
-                'description' => 'If greater than 0, only entries before this timestamp (microtime) will de returned. Use for pagination. Example: 1503058928.0391',
+                'description' => 'Cursor for paging, newest first. Pass the `history_id` (recommended) or the `timestamp` of the last entry received; only older entries are returned. Only the `history_id` pages exactly: with a `timestamp`, entries written up to about 0.1 ms before it may be skipped. A timestamp is seconds with an optional fraction (`1503058928`, `1503058928.0391`). Empty, null or 0: start from the newest entry. Any other value is refused (error 12).',
                 'example' => '0',
             ],
         ],
         'returns' => [
             'types' => 'array',
-            'description' => 'array Hash array, each history item contains the following fields: subscriber_id - the subscriber id, email - the subscriber email, newsletter_id - the id the newsletter on which the action was made, url - the URL of the link on which the action was made, newsletter_subject - the subject the newsletter on which the action was made, date - the date of the action (YYYY-mm-dd HH:ii:ss), action - the type of the action (send, view, click, bounce, spam, unsubscribe), timestamp - the date of the action in microtime timestamp format, should be used for pagination',
+            'description' => 'array Hash array, each history item contains the following fields: subscriber_id - the subscriber id, email - the subscriber email, newsletter_id - the id the newsletter on which the action was made, url - the URL of the link on which the action was made, newsletter_subject - the subject the newsletter on which the action was made, date - the date of the action (YYYY-mm-dd HH:ii:ss), action - the type of the action (send, view, click, bounce, spam, unsubscribe), timestamp - the date of the action as a Unix timestamp with a fraction, history_id - the id of the history entry; both can be used for pagination',
             'example' => [
                 [
                     'action' => 'view',
                     'date' => '13 Mar 2018, 17:11',
                     'email' => 'email1@example.com',
+                    'history_id' => 'a0c4e2d8-ad6c-11e9-9f3a-1b2c3d4e5f60',
                     'newsletter_id' => 10001,
                     'newsletter_subject' => 'My Subject 1',
                     'subscriber_id' => '100001',
@@ -7857,6 +7935,7 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                     'action' => 'view',
                     'date' => '13 Mar 2018, 17:10',
                     'email' => 'email2@example.com',
+                    'history_id' => '5af6e810-ad6c-11e9-8b1d-1b2c3d4e5f60',
                     'newsletter_id' => 10002,
                     'newsletter_subject' => 'My Subject 2',
                     'subscriber_id' => '100002',
@@ -7887,8 +7966,13 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
             ],
             [
                 'code' => 12,
-                'message' => 'Count cannot be higher than 5000',
-                'description' => 'Count cannot be higher than 5000',
+                'message' => 'Count must be between 1 and 5000',
+                'description' => 'count is not between 1 and 5000',
+            ],
+            [
+                'code' => 12,
+                'message' => 'Invalid before_timestamp: use seconds with an optional fraction, or a history_id',
+                'description' => 'before_timestamp is neither a timestamp nor a history_id',
             ],
             [
                 'code' => 131,
@@ -8238,7 +8322,7 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
         'summary' => 'Schedules the saving of multiple orders (up to 5000) for the list that are linked to the website.',
         'description' => 'Schedules the saving of multiple orders (up to 5000) for the list that are linked to the website. Only purchases with validated data will be saved. Saving the purchases will be done in the background.
 
-**Rate limit:** calls to this method are not counted against any limit.',
+**Rate limit:** 30 calls per minute, counted together with `remarketing.saveOrdersFromXML`.',
         'params' => [
             'list_id' => [
                 'description' => 'The ID of the list linked to the website for which to save the orders',
@@ -8339,14 +8423,18 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
             ],
         ],
         'rate_limit' => [
-            'exempt' => true,
+            'count' => 30,
+            'per' => 'minute',
+            'shared_with' => [
+                'remarketing.saveOrdersFromXML',
+            ],
         ],
     ],
     'remarketing.saveOrdersFromXML' => [
         'summary' => 'Schedules the saving, from the XML-formatted string, of multiple orders (up to 5000) for the list that are linked to the website.',
         'description' => 'Schedules the saving, from the XML-formatted string, of multiple orders (up to 5000) for the list that are linked to the website. Only purchases with validated data will be saved. Saving the purchases will be done in the background.
 
-**Rate limit:** calls to this method are not counted against any limit.',
+**Rate limit:** 30 calls per minute, counted together with `remarketing.saveOrders`.',
         'params' => [
             'list_id' => [
                 'description' => 'The ID of the list linked to the website for which to save the orders',
@@ -8571,7 +8659,11 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
             ],
         ],
         'rate_limit' => [
-            'exempt' => true,
+            'count' => 30,
+            'per' => 'minute',
+            'shared_with' => [
+                'remarketing.saveOrders',
+            ],
         ],
     ],
     'remarketing.setPurchaseStatus' => [
@@ -9507,7 +9599,7 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'example' => '2018-05-01',
             ],
             'status' => [
-                'description' => 'Status of newsletter can be: - `all` - all newsletters - `-1` - cancelled - `0` - unconfirmed (new) - `1` - confirmed - `2` - sending - `3` - paused - `4` - resumed sending - `5` - sent (finished) - a comma separated combination of previous statuses, eg: `1,5`',
+                'description' => 'Status of campaign, as a number or a word (case-insensitive): - `all` or `any` - all campaigns (also when empty, null or false) - `-1` or `cancelled` - `0` or `unconfirmed` (new) - `1` or `confirmed` (also when true) - `2` or `sending` - `3` or `paused` - `4` or `resumed` (resumed sending) - `5` or `sent` (finished) - a comma separated combination of the above, eg: `1,5` or `confirmed,sent` Any other value is refused with error 1318.',
                 'example' => 0,
             ],
             'start' => [
@@ -9604,6 +9696,11 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'code' => 108,
                 'message' => 'Not allowed for list_id = %s',
                 'description' => 'The list does not exist on this account. Returned when the list_id passed the access check but no matching list record was found for the authenticated user; a list that exists but has been deleted returns this same code with the message "List %s has been deleted".',
+            ],
+            [
+                'code' => 1318,
+                'message' => 'Invalid status: use -1 to 5 or cancelled, unconfirmed, confirmed, sending, paused, resumed, sent, comma separated, or all',
+                'description' => 'The status filter has a value that is not a status number or word',
             ],
         ],
     ],
@@ -9784,22 +9881,23 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'example' => 40001,
             ],
             'count' => [
-                'description' => 'number of entries to return. Use for pagination. Maximum value is 5000',
+                'description' => 'Number of entries to return, a whole number from 1 to 5000. Any other value is refused (error 12).',
                 'example' => 2,
             ],
             'before_timestamp' => [
-                'description' => 'If greater than 0, only entries before this timestamp (microtime) will de returned. Use for pagination. Example: 1503058928.0391',
+                'description' => 'Cursor for paging, newest first. Pass the `history_id` (recommended) or the `timestamp` of the last entry received; only older entries are returned. Only the `history_id` pages exactly: with a `timestamp`, entries written up to about 0.1 ms before it may be skipped. A timestamp is seconds with an optional fraction (`1503058928`, `1503058928.0391`). Empty, null or 0: start from the newest entry. Any other value is refused (error 12).',
                 'example' => '0',
             ],
         ],
         'returns' => [
             'types' => 'array',
-            'description' => 'array Hash array, each history item contains the following fields: subscriber_id - the subscriber id, email - the subscriber email, newsletter_id - the id the newsletter on which the action was made, url - the URL of the link on which the action was made, newsletter_subject - the subject the newsletter on which the action was made, date - the date of the action (YYYY-mm-dd HH:ii:ss), action - the type of the action (send, view, click, bounce, spam, unsubscribe), timestamp - the date of the action in microtime timestamp format, should be used for pagination',
+            'description' => 'array Hash array, each history item contains the following fields: subscriber_id - the subscriber id, email - the subscriber email, newsletter_id - the id the newsletter on which the action was made, url - the URL of the link on which the action was made, newsletter_subject - the subject the newsletter on which the action was made, date - the date of the action (YYYY-mm-dd HH:ii:ss), action - the type of the action (send, view, click, bounce, spam, unsubscribe), timestamp - the date of the action as a Unix timestamp with a fraction, history_id - the id of the history entry; both can be used for pagination',
             'example' => [
                 [
                     'action' => 'view',
                     'date' => '13 Mar 2018, 17:11',
                     'email' => 'email1@example.com',
+                    'history_id' => 'a0c4e2d8-ad6c-11e9-9f3a-1b2c3d4e5f60',
                     'newsletter_id' => 10001,
                     'newsletter_subject' => 'My Subject 1',
                     'subscriber_id' => '100001',
@@ -9809,6 +9907,7 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                     'action' => 'view',
                     'date' => '13 Mar 2018, 17:10',
                     'email' => 'email2@example.com',
+                    'history_id' => '5af6e810-ad6c-11e9-8b1d-1b2c3d4e5f60',
                     'newsletter_id' => 10002,
                     'newsletter_subject' => 'My Subject 2',
                     'subscriber_id' => '100002',
@@ -9839,8 +9938,13 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
             ],
             [
                 'code' => 12,
-                'message' => 'Count cannot be higher than 5000',
-                'description' => 'Count cannot be higher than 5000',
+                'message' => 'Count must be between 1 and 5000',
+                'description' => 'count is not between 1 and 5000',
+            ],
+            [
+                'code' => 12,
+                'message' => 'Invalid before_timestamp: use seconds with an optional fraction, or a history_id',
+                'description' => 'before_timestamp is neither a timestamp nor a history_id',
             ],
             [
                 'code' => 131,
@@ -11072,7 +11176,7 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'example' => 75002,
             ],
             'tag' => [
-                'description' => 'String representing the tag name.',
+                'description' => 'String representing the tag name. It cannot start with `tag_`.',
                 'example' => 'tag1',
             ],
         ],
@@ -11127,6 +11231,11 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'message' => 'No tag specified',
                 'description' => 'The tag is empty',
             ],
+            [
+                'code' => 124,
+                'message' => 'Tag names cannot start with tag_',
+                'description' => 'The tag name starts with `tag_`. Nothing is saved',
+            ],
         ],
     ],
     'subscriber.addTags' => [
@@ -11138,7 +11247,7 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'example' => 75002,
             ],
             'tags' => [
-                'description' => 'Array with tags.',
+                'description' => 'Array with tags. A tag name cannot start with `tag_`.',
                 'example' => [
                     'tag1',
                     'tag2',
@@ -11195,6 +11304,11 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'code' => 124,
                 'message' => 'No tags specified',
                 'description' => 'The tags array is empty or not an array',
+            ],
+            [
+                'code' => 124,
+                'message' => 'Tag names cannot start with tag_',
+                'description' => 'One of the tag names starts with `tag_`. None of the tags is saved',
             ],
         ],
     ],
@@ -11610,7 +11724,7 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
         'description' => '',
         'params' => [
             'list_id' => [
-                'description' => 'The ID of the list to which belong the subscribers whose props are to be updated',
+                'description' => 'The ID of the list to which the subscribers belong',
                 'example' => 407,
             ],
             'subscribers' => [
@@ -12114,7 +12228,7 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'example' => 75002,
             ],
             'tag' => [
-                'description' => 'The tag name.',
+                'description' => 'The tag name. It cannot start with `tag_`.',
                 'example' => 'tag1',
             ],
         ],
@@ -12164,6 +12278,11 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'message' => 'No tags specified',
                 'description' => 'The tag list is empty',
             ],
+            [
+                'code' => 124,
+                'message' => 'Tag names cannot start with tag_',
+                'description' => 'The tag name starts with `tag_`. Nothing is removed',
+            ],
         ],
     ],
     'subscriber.removeTags' => [
@@ -12175,7 +12294,7 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'example' => 75002,
             ],
             'tags' => [
-                'description' => 'Array with tags.',
+                'description' => 'Array with tags. A tag name cannot start with `tag_`.',
                 'example' => [
                     'tag1',
                     'tag2',
@@ -12222,6 +12341,11 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'code' => 124,
                 'message' => 'No tags specified',
                 'description' => 'The tags array is empty or not an array',
+            ],
+            [
+                'code' => 124,
+                'message' => 'Tag names cannot start with tag_',
+                'description' => 'One of the tag names starts with `tag_`. None of the tags is removed',
             ],
         ],
     ],
@@ -14476,11 +14600,9 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'example' => 'the message',
             ],
             'recipients' => [
-                'description' => 'Array containing the message recipients. Each item must be an array with the following keys: - `email` (required) - `name` (optional, may be empty string) - `params` (optional - key / value array with props)',
+                'description' => 'Array of the recipients\' email addresses, as strings (for example `["john@example.com"]`). Names and per-recipient params aren\'t supported here: the MIME message carries its own headers. An item that isn\'t a non-empty string is refused with error 17002.',
                 'example' => [
-                    [
-                        'name' => 'john',
-                    ],
+                    'john@example.com',
                 ],
             ],
             'account_id' => [
@@ -14549,6 +14671,11 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'code' => 17002,
                 'message' => 'Recipients may not be empty',
                 'description' => 'Recipients param value is invalid',
+            ],
+            [
+                'code' => 17002,
+                'message' => 'Recipients must be email address strings',
+                'description' => 'An item of recipients is not a non-empty string',
             ],
             [
                 'code' => 17005,
@@ -15074,8 +15201,12 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'events' => [
                     'import',
                     'unsub',
+                    'whatsapp',
                 ],
+                'webhook_secret' => null,
                 'webhook_url' => 'https://www.example.com/newsman-webhook',
+                'webhook_whatsapp_secret' => 'shared-bearer-secret',
+                'webhook_whatsapp_url' => 'https://www.example.com/newsman-whatsapp',
             ],
         ],
         'errors' => [
@@ -15149,22 +15280,34 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
         ],
     ],
     'webhook.setListWebhook' => [
-        'summary' => 'Sets webhook settings on a list',
-        'description' => '',
+        'summary' => 'Sets the webhook of a list: its URL and the events it receives.',
+        'description' => 'Sets the webhook of a list: its URL and the events it receives. WhatsApp messages can go to a separate HTTPS URL with its own Bearer secret (webhook_whatsapp_url and webhook_whatsapp_secret).',
         'params' => [
             'list_id' => [
                 'description' => 'The ID of the list for which to activate webhook settings',
                 'example' => 'my_list_id',
             ],
             'webhook_url' => [
-                'description' => 'The URL of the webhook where data will be sent',
-                'example' => 'my_url',
+                'description' => 'The URL of the webhook where data will be sent. Required in every call, also when only the WhatsApp settings change',
+                'example' => 'https://www.example.com/newsman-webhook',
             ],
             'events' => [
-                'description' => 'The events for which to send data. The value can be one of: "import", "subscribe", "newsletter_status", "unsub", "spam", "bounce", "view", "click", "whatsapp"',
+                'description' => 'The events for which to send data. Each value is one of: "import", "subscribe", "newsletter_status", "unsub", "spam", "bounce", "view", "click" or "whatsapp". When the list has a webhook_whatsapp_url, "whatsapp" sends it the messages received and those sent from the NewsMAN manager or the WhatsApp Business app, near-instantly, as JSON with the Bearer secret. Otherwise only the messages received are sent, to webhook_url together with the other events. "whatsapp_echo" is an older name for "whatsapp", used only with a webhook_whatsapp_url; "whatsapp_status" is accepted, but nothing is sent for it',
                 'example' => [
                     'unsub',
+                    'whatsapp',
                 ],
+            ],
+            'webhook_secret' => [
+                'description' => '(Deprecated) Use webhook_whatsapp_url and webhook_whatsapp_secret. While the list has no webhook_whatsapp_url, setting this secret makes an https webhook_url receive the WhatsApp messages as webhook_whatsapp_url would. If missing or empty, the stored secret is kept; removeListWebhook removes it',
+            ],
+            'webhook_whatsapp_url' => [
+                'description' => '(Optional) Separate HTTPS URL that receives the list\'s WhatsApp messages of type text, image, document, audio, video and sticker. Messages of other types (such as locations, buttons, interactive replies, contacts and reactions) are not sent. If missing, the stored URL is kept; an empty string removes the stored URL and its secret',
+                'example' => 'https://www.example.com/newsman-whatsapp',
+            ],
+            'webhook_whatsapp_secret' => [
+                'description' => '(Optional) Bearer secret sent to webhook_whatsapp_url. Required when that URL is new or changed. If missing or empty, the stored secret is kept; sent without the URL, it replaces the secret of the stored URL',
+                'example' => 'shared-bearer-secret',
             ],
         ],
         'returns' => [
@@ -15209,14 +15352,29 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'description' => 'Invalid list',
             ],
             [
+                'code' => 206,
+                'message' => 'Invalid webhook_whatsapp_secret: must not contain spaces or control characters',
+                'description' => 'webhook_whatsapp_secret must not contain spaces or control characters',
+            ],
+            [
                 'code' => 1901,
                 'message' => 'Missing webhook url or events',
                 'description' => 'Missing webhook url or events',
             ],
             [
+                'code' => 1901,
+                'message' => 'Missing webhook_whatsapp_secret for WhatsApp omnichannel',
+                'description' => 'webhook_whatsapp_secret is required when webhook_whatsapp_url is new or changed',
+            ],
+            [
+                'code' => 1901,
+                'message' => 'Missing webhook_whatsapp_url for WhatsApp omnichannel',
+                'description' => 'webhook_whatsapp_secret was sent, but the list has no webhook_whatsapp_url and none was sent',
+            ],
+            [
                 'code' => 1902,
                 'message' => 'Invalid webhook url',
-                'description' => 'Invalid webhook url',
+                'description' => 'webhook_url or webhook_whatsapp_url is not valid; webhook_whatsapp_url must be https',
             ],
             [
                 'code' => 1903,
@@ -15448,8 +15606,8 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
         ],
     ],
     'whatsapp.getMappingOptions' => [
-        'summary' => 'Returns allowed mapping keys for a list (built-ins + custom list fields)',
-        'description' => '',
+        'summary' => 'Returns allowed mapping keys for a list (built-ins + custom list fields).',
+        'description' => 'Returns allowed mapping keys for a list (built-ins + custom list fields). Tags and the variables NewsMAN uses internally are not included',
         'params' => [
             'list_id' => [
                 'description' => 'The list ID',
@@ -15692,6 +15850,463 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'code' => 101,
                 'message' => 'No such list with ID: %s',
                 'description' => 'No such list',
+            ],
+        ],
+    ],
+    'whatsapp.sendAudio' => [
+        'summary' => 'Sends a WhatsApp session audio message (aac, amr, mp3, m4a or ogg) inside the 24-hour customer-care window.',
+        'description' => 'Sends a WhatsApp session audio message (aac, amr, mp3, m4a or ogg) inside the 24-hour customer-care window. Uploads audio_base64 to Meta media then sends type=audio. mime_type is required unless audio_base64 is a data:audio/...;base64 URL. Max decoded size 16MB. Does not trigger automations.',
+        'params' => [
+            'list_id' => [
+                'description' => 'The ID of the list from which to identify the SMTP account',
+                'example' => 'my_list_id',
+            ],
+            'to' => [
+                'description' => 'Recipient phone number (digits only; non-digits are stripped)',
+                'example' => '40740111222',
+            ],
+            'audio_base64' => [
+                'description' => 'Audio bytes as base64, or a data:audio/...;base64,... string. The type must be written without parameters such as codecs=opus',
+                'example' => '//uQx...',
+            ],
+            'mime_type' => [
+                'description' => '(Optional if data URL) audio/aac, audio/amr, audio/mpeg, audio/mp4 or audio/ogg, without parameters such as codecs=opus',
+                'example' => 'audio/mpeg',
+            ],
+            'phone_number_id' => [
+                'description' => '(Optional) Meta phone_number_id to send from. If missing, uses the list default or the first available number',
+            ],
+        ],
+        'returns' => [
+            'types' => 'array|object',
+            'description' => 'struct|array Object with success, message_id, phone_number_id, media_id and response',
+            'example' => [
+                'media_id' => '1234567890',
+                'message_id' => 'wamid.XXX',
+                'phone_number_id' => '1234567890',
+                'response' => [
+                    'messages' => [
+                        [
+                            'id' => 'wamid.XXX',
+                        ],
+                    ],
+                    'messaging_product' => 'whatsapp',
+                ],
+                'success' => true,
+            ],
+        ],
+        'errors' => [
+            [
+                'code' => 407,
+                'message' => 'Missing required param list_id',
+                'description' => '`list_id` param is required',
+            ],
+            [
+                'code' => 407,
+                'message' => 'Missing required param to',
+                'description' => '`to` param is required',
+            ],
+            [
+                'code' => 407,
+                'message' => 'Missing required param audio_base64',
+                'description' => '`audio_base64` param is required',
+            ],
+            [
+                'code' => 101,
+                'message' => 'Not allowed for list_id = %s',
+                'description' => 'Invalid access to list_id',
+            ],
+            [
+                'code' => 108,
+                'message' => 'List %s has been deleted',
+                'description' => 'List ID belongs to a list which has been deleted',
+            ],
+            [
+                'code' => 108,
+                'message' => 'Not allowed for list_id = %s',
+                'description' => 'The list does not exist on this account. Returned when the list_id passed the access check but no matching list record was found for the authenticated user; a list that exists but has been deleted returns this same code with the message "List %s has been deleted".',
+            ],
+            [
+                'code' => 101,
+                'message' => 'No such list with ID: %s',
+                'description' => 'No such list',
+            ],
+            [
+                'code' => 203,
+                'message' => 'Could not create temp file for media',
+                'description' => 'Internal error: the audio could not be prepared for upload',
+            ],
+            [
+                'code' => 203,
+                'message' => 'Could not write temp media file',
+                'description' => 'Internal error: the audio could not be saved for upload',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Audio exceeds maximum size of 16777216 bytes',
+                'description' => 'The decoded audio is larger than 16MB (16,777,216 bytes)',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Invalid audio_base64',
+                'description' => 'audio_base64 is not valid base64',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Invalid phone_number_id for this list WhatsApp business',
+                'description' => 'Invalid phone_number_id',
+            ],
+            [
+                'code' => 304,
+                'message' => 'Missing audio_base64',
+                'description' => 'audio_base64 is required',
+            ],
+            [
+                'code' => 304,
+                'message' => 'Missing mime_type',
+                'description' => 'mime_type is required when audio_base64 is not a data URL',
+            ],
+            [
+                'code' => 304,
+                'message' => 'Missing recipient phone number',
+                'description' => 'Recipient phone number is required',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp not configured for this list (missing access token)',
+                'description' => 'WhatsApp not configured (missing access token)',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp not configured for this list (missing business_id)',
+                'description' => 'WhatsApp not configured (missing business_id)',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp phone_number_id not set for this list',
+                'description' => 'No WhatsApp phone number available on this list',
+            ],
+            [
+                'code' => 21001,
+                'message' => 'WhatsApp 24-hour customer care window is closed; send an approved template instead',
+                'description' => 'Meta refused the message with error 131047: the 24-hour customer-care window is closed',
+            ],
+            [
+                'code' => 21002,
+                'message' => 'Unsupported audio type: %s',
+                'description' => 'Unsupported audio type; allowed: audio/aac, audio/amr, audio/mpeg, audio/mp4, audio/ogg',
+            ],
+            [
+                'code' => 21003,
+                'message' => 'Failed to send WhatsApp audio message',
+                'description' => 'The audio could not be uploaded or sent; the message carries Meta\'s error text when the reply had one',
+            ],
+        ],
+    ],
+    'whatsapp.sendDocument' => [
+        'summary' => 'Sends a WhatsApp session document (PDF, TXT, DOC/DOCX, XLS/XLSX or PPT/PPTX) inside the 24-hour customer-care window.',
+        'description' => 'Sends a WhatsApp session document (PDF, TXT, DOC/DOCX, XLS/XLSX or PPT/PPTX) inside the 24-hour customer-care window. Uploads document_base64 to Meta media then sends type=document. Max decoded size 16MB. Does not trigger automations.',
+        'params' => [
+            'list_id' => [
+                'description' => 'The ID of the list from which to identify the SMTP account',
+                'example' => 'my_list_id',
+            ],
+            'to' => [
+                'description' => 'Recipient phone number (digits only; non-digits are stripped)',
+                'example' => '40740111222',
+            ],
+            'document_base64' => [
+                'description' => 'Document bytes as base64, or a data:<type>;base64,... string',
+                'example' => 'UEsDBBQAAAA...',
+            ],
+            'mime_type' => [
+                'description' => '(Optional) application/pdf, text/plain, application/msword, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-powerpoint or application/vnd.openxmlformats-officedocument.presentationml.presentation. If missing, the type of the data URL is used, otherwise application/pdf',
+                'example' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            ],
+            'caption' => [
+                'description' => '(Optional) Caption shown with the document',
+                'example' => 'Your quote',
+            ],
+            'filename' => [
+                'description' => '(Optional) Filename shown in WhatsApp. Characters other than unaccented letters, digits, dots, hyphens and underscores are replaced with underscores, and the extension of the document type is added when it is missing. If missing, the recipient sees a generated name, so it is best to send it',
+                'example' => 'quote.docx',
+            ],
+            'phone_number_id' => [
+                'description' => '(Optional) Meta phone_number_id to send from. If missing, uses the list default or the first available number',
+            ],
+        ],
+        'returns' => [
+            'types' => 'array|object',
+            'description' => 'struct|array Object with success, message_id, phone_number_id, media_id and response',
+            'example' => [
+                'media_id' => '1234567890',
+                'message_id' => 'wamid.XXX',
+                'phone_number_id' => '1234567890',
+                'response' => [
+                    'messages' => [
+                        [
+                            'id' => 'wamid.XXX',
+                        ],
+                    ],
+                    'messaging_product' => 'whatsapp',
+                ],
+                'success' => true,
+            ],
+        ],
+        'errors' => [
+            [
+                'code' => 407,
+                'message' => 'Missing required param list_id',
+                'description' => '`list_id` param is required',
+            ],
+            [
+                'code' => 407,
+                'message' => 'Missing required param to',
+                'description' => '`to` param is required',
+            ],
+            [
+                'code' => 407,
+                'message' => 'Missing required param document_base64',
+                'description' => '`document_base64` param is required',
+            ],
+            [
+                'code' => 101,
+                'message' => 'Not allowed for list_id = %s',
+                'description' => 'Invalid access to list_id',
+            ],
+            [
+                'code' => 108,
+                'message' => 'List %s has been deleted',
+                'description' => 'List ID belongs to a list which has been deleted',
+            ],
+            [
+                'code' => 108,
+                'message' => 'Not allowed for list_id = %s',
+                'description' => 'The list does not exist on this account. Returned when the list_id passed the access check but no matching list record was found for the authenticated user; a list that exists but has been deleted returns this same code with the message "List %s has been deleted".',
+            ],
+            [
+                'code' => 101,
+                'message' => 'No such list with ID: %s',
+                'description' => 'No such list',
+            ],
+            [
+                'code' => 203,
+                'message' => 'Could not create temp file for document',
+                'description' => 'Internal error: the document could not be prepared for upload',
+            ],
+            [
+                'code' => 203,
+                'message' => 'Could not write temp document file',
+                'description' => 'Internal error: the document could not be saved for upload',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Document exceeds maximum size of 16777216 bytes',
+                'description' => 'The decoded document is larger than 16MB (16,777,216 bytes)',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Invalid document_base64',
+                'description' => 'document_base64 is not valid base64',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Invalid phone_number_id for this list WhatsApp business',
+                'description' => 'Invalid phone_number_id',
+            ],
+            [
+                'code' => 304,
+                'message' => 'Missing document_base64',
+                'description' => 'document_base64 is required',
+            ],
+            [
+                'code' => 304,
+                'message' => 'Missing recipient phone number',
+                'description' => 'Recipient phone number is required',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp not configured for this list (missing access token)',
+                'description' => 'WhatsApp not configured (missing access token)',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp not configured for this list (missing business_id)',
+                'description' => 'WhatsApp not configured (missing business_id)',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp phone_number_id not set for this list',
+                'description' => 'No WhatsApp phone number available on this list',
+            ],
+            [
+                'code' => 21001,
+                'message' => 'WhatsApp 24-hour customer care window is closed; send an approved template instead',
+                'description' => 'Meta refused the message with error 131047: the 24-hour customer-care window is closed',
+            ],
+            [
+                'code' => 21002,
+                'message' => 'Unsupported document type: %s',
+                'description' => 'Unsupported document type; allowed: PDF, TXT, DOC/DOCX, XLS/XLSX, PPT/PPTX',
+            ],
+            [
+                'code' => 21003,
+                'message' => 'Failed to send WhatsApp document message',
+                'description' => 'The document could not be uploaded or sent; the message carries Meta\'s error text when the reply had one',
+            ],
+        ],
+    ],
+    'whatsapp.sendImage' => [
+        'summary' => 'Sends a WhatsApp session image inside the 24-hour customer-care window.',
+        'description' => 'Sends a WhatsApp session image inside the 24-hour customer-care window. Uploads image_base64 to Meta media then sends type=image. mime_type is required unless image_base64 is a data:image/...;base64 URL. Max decoded size 5MB. Does not trigger automations.',
+        'params' => [
+            'list_id' => [
+                'description' => 'The ID of the list from which to identify the SMTP account',
+                'example' => 'my_list_id',
+            ],
+            'to' => [
+                'description' => 'Recipient phone number (digits only; non-digits are stripped)',
+                'example' => '40740111222',
+            ],
+            'image_base64' => [
+                'description' => 'Image bytes as base64, or a data:image/...;base64,... string',
+                'example' => '/9j/4AAQ...',
+            ],
+            'mime_type' => [
+                'description' => '(Optional if data URL) image/jpeg, image/png, image/webp, or image/gif',
+                'example' => 'image/jpeg',
+            ],
+            'caption' => [
+                'description' => '(Optional) Caption shown with the image',
+                'example' => 'Photo from support',
+            ],
+            'phone_number_id' => [
+                'description' => '(Optional) Meta phone_number_id to send from. If missing, uses the list default or the first available number',
+            ],
+        ],
+        'returns' => [
+            'types' => 'array|object',
+            'description' => 'struct|array Object with success, message_id, phone_number_id, media_id and response',
+            'example' => [
+                'media_id' => '1234567890',
+                'message_id' => 'wamid.XXX',
+                'phone_number_id' => '1234567890',
+                'response' => [
+                    'messages' => [
+                        [
+                            'id' => 'wamid.XXX',
+                        ],
+                    ],
+                    'messaging_product' => 'whatsapp',
+                ],
+                'success' => true,
+            ],
+        ],
+        'errors' => [
+            [
+                'code' => 407,
+                'message' => 'Missing required param list_id',
+                'description' => '`list_id` param is required',
+            ],
+            [
+                'code' => 407,
+                'message' => 'Missing required param to',
+                'description' => '`to` param is required',
+            ],
+            [
+                'code' => 407,
+                'message' => 'Missing required param image_base64',
+                'description' => '`image_base64` param is required',
+            ],
+            [
+                'code' => 101,
+                'message' => 'Not allowed for list_id = %s',
+                'description' => 'Invalid access to list_id',
+            ],
+            [
+                'code' => 108,
+                'message' => 'List %s has been deleted',
+                'description' => 'List ID belongs to a list which has been deleted',
+            ],
+            [
+                'code' => 108,
+                'message' => 'Not allowed for list_id = %s',
+                'description' => 'The list does not exist on this account. Returned when the list_id passed the access check but no matching list record was found for the authenticated user; a list that exists but has been deleted returns this same code with the message "List %s has been deleted".',
+            ],
+            [
+                'code' => 101,
+                'message' => 'No such list with ID: %s',
+                'description' => 'No such list',
+            ],
+            [
+                'code' => 203,
+                'message' => 'Could not create temp file for image',
+                'description' => 'Internal error: the image could not be prepared for upload',
+            ],
+            [
+                'code' => 203,
+                'message' => 'Could not write temp image file',
+                'description' => 'Internal error: the image could not be saved for upload',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Image exceeds maximum size of 5242880 bytes',
+                'description' => 'The decoded image is larger than 5MB (5,242,880 bytes)',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Invalid image_base64',
+                'description' => 'image_base64 is not valid base64',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Invalid phone_number_id for this list WhatsApp business',
+                'description' => 'Invalid phone_number_id',
+            ],
+            [
+                'code' => 304,
+                'message' => 'Missing image_base64',
+                'description' => 'image_base64 is required',
+            ],
+            [
+                'code' => 304,
+                'message' => 'Missing mime_type',
+                'description' => 'mime_type is required when image_base64 is not a data URL',
+            ],
+            [
+                'code' => 304,
+                'message' => 'Missing recipient phone number',
+                'description' => 'Recipient phone number is required',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp not configured for this list (missing access token)',
+                'description' => 'WhatsApp not configured (missing access token)',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp not configured for this list (missing business_id)',
+                'description' => 'WhatsApp not configured (missing business_id)',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp phone_number_id not set for this list',
+                'description' => 'No WhatsApp phone number available on this list',
+            ],
+            [
+                'code' => 21001,
+                'message' => 'WhatsApp 24-hour customer care window is closed; send an approved template instead',
+                'description' => 'Meta refused the message with error 131047: the 24-hour customer-care window is closed',
+            ],
+            [
+                'code' => 21002,
+                'message' => 'Unsupported image type: %s',
+                'description' => 'Unsupported image type; allowed: jpeg, png, webp, gif',
+            ],
+            [
+                'code' => 21003,
+                'message' => 'Failed to send WhatsApp image message',
+                'description' => 'The image could not be uploaded or sent; the message carries Meta\'s error text when the reply had one',
             ],
         ],
     ],
@@ -15990,6 +16605,151 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
             ],
         ],
     ],
+    'whatsapp.sendSticker' => [
+        'summary' => 'Sends a WhatsApp session sticker (WebP) inside the 24-hour customer-care window.',
+        'description' => 'Sends a WhatsApp session sticker (WebP) inside the 24-hour customer-care window. Uploads sticker_base64 to Meta media then sends type=sticker. Max decoded size 500KB. Does not trigger automations.',
+        'params' => [
+            'list_id' => [
+                'description' => 'The ID of the list from which to identify the SMTP account',
+                'example' => 'my_list_id',
+            ],
+            'to' => [
+                'description' => 'Recipient phone number (digits only; non-digits are stripped)',
+                'example' => '40740111222',
+            ],
+            'sticker_base64' => [
+                'description' => 'WebP bytes as base64, or a data:image/webp;base64,... string',
+                'example' => 'UklGRiQAAABXRUJQVlA4I...',
+            ],
+            'mime_type' => [
+                'description' => '(Optional) Only image/webp, which is also the default',
+                'example' => 'image/webp',
+            ],
+            'phone_number_id' => [
+                'description' => '(Optional) Meta phone_number_id to send from. If missing, uses the list default or the first available number',
+            ],
+        ],
+        'returns' => [
+            'types' => 'array|object',
+            'description' => 'struct|array Object with success, message_id, phone_number_id, media_id and response',
+            'example' => [
+                'media_id' => '1234567890',
+                'message_id' => 'wamid.XXX',
+                'phone_number_id' => '1234567890',
+                'response' => [
+                    'messages' => [
+                        [
+                            'id' => 'wamid.XXX',
+                        ],
+                    ],
+                    'messaging_product' => 'whatsapp',
+                ],
+                'success' => true,
+            ],
+        ],
+        'errors' => [
+            [
+                'code' => 407,
+                'message' => 'Missing required param list_id',
+                'description' => '`list_id` param is required',
+            ],
+            [
+                'code' => 407,
+                'message' => 'Missing required param to',
+                'description' => '`to` param is required',
+            ],
+            [
+                'code' => 407,
+                'message' => 'Missing required param sticker_base64',
+                'description' => '`sticker_base64` param is required',
+            ],
+            [
+                'code' => 101,
+                'message' => 'Not allowed for list_id = %s',
+                'description' => 'Invalid access to list_id',
+            ],
+            [
+                'code' => 108,
+                'message' => 'List %s has been deleted',
+                'description' => 'List ID belongs to a list which has been deleted',
+            ],
+            [
+                'code' => 108,
+                'message' => 'Not allowed for list_id = %s',
+                'description' => 'The list does not exist on this account. Returned when the list_id passed the access check but no matching list record was found for the authenticated user; a list that exists but has been deleted returns this same code with the message "List %s has been deleted".',
+            ],
+            [
+                'code' => 101,
+                'message' => 'No such list with ID: %s',
+                'description' => 'No such list',
+            ],
+            [
+                'code' => 203,
+                'message' => 'Could not create temp file for media',
+                'description' => 'Internal error: the sticker could not be prepared for upload',
+            ],
+            [
+                'code' => 203,
+                'message' => 'Could not write temp media file',
+                'description' => 'Internal error: the sticker could not be saved for upload',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Invalid phone_number_id for this list WhatsApp business',
+                'description' => 'Invalid phone_number_id',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Invalid sticker_base64',
+                'description' => 'sticker_base64 is not valid base64',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Sticker exceeds maximum size of 512000 bytes',
+                'description' => 'The decoded sticker is larger than 500KB (512,000 bytes)',
+            ],
+            [
+                'code' => 304,
+                'message' => 'Missing recipient phone number',
+                'description' => 'Recipient phone number is required',
+            ],
+            [
+                'code' => 304,
+                'message' => 'Missing sticker_base64',
+                'description' => 'sticker_base64 is required',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp not configured for this list (missing access token)',
+                'description' => 'WhatsApp not configured (missing access token)',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp not configured for this list (missing business_id)',
+                'description' => 'WhatsApp not configured (missing business_id)',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp phone_number_id not set for this list',
+                'description' => 'No WhatsApp phone number available on this list',
+            ],
+            [
+                'code' => 21001,
+                'message' => 'WhatsApp 24-hour customer care window is closed; send an approved template instead',
+                'description' => 'Meta refused the message with error 131047: the 24-hour customer-care window is closed',
+            ],
+            [
+                'code' => 21002,
+                'message' => 'Unsupported sticker type: %s',
+                'description' => 'Unsupported sticker type; allowed: image/webp',
+            ],
+            [
+                'code' => 21003,
+                'message' => 'Failed to send WhatsApp sticker message',
+                'description' => 'The sticker could not be uploaded or sent; the message carries Meta\'s error text when the reply had one',
+            ],
+        ],
+    ],
     'whatsapp.sendTemplate' => [
         'summary' => 'Sends a WhatsApp template message through Meta Cloud API.',
         'description' => 'Sends a WhatsApp template message through Meta Cloud API. Does not trigger automations.',
@@ -16100,11 +16860,6 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
             ],
             [
                 'code' => 203,
-                'message' => 'Failed to send WhatsApp template message: %s',
-                'description' => 'WhatsApp send API error',
-            ],
-            [
-                'code' => 203,
                 'message' => 'Invalid response from WhatsApp send API',
                 'description' => 'The WhatsApp send API returned a reply that is not a usable JSON object or array',
             ],
@@ -16139,9 +16894,178 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'description' => 'No WhatsApp phone number available on this list',
             ],
             [
+                'code' => 21001,
+                'message' => 'WhatsApp 24-hour customer care window is closed; send an approved template instead',
+                'description' => 'Meta refused the message with error 131047: the 24-hour customer-care window is closed. Not expected here, because an approved template can be sent outside that window',
+            ],
+            [
+                'code' => 21003,
+                'message' => 'Failed to send WhatsApp template message',
+                'description' => 'Meta refused the template message; the message carries Meta\'s error text when the reply had one, otherwise "Failed to send WhatsApp template message"',
+            ],
+            [
                 'code' => 21004,
                 'message' => 'WhatsApp marketing messages stopped for this recipient',
                 'description' => 'The recipient asked to stop WhatsApp marketing messages, so a template in the MARKETING category is not sent. Utility and authentication templates are still sent',
+            ],
+        ],
+    ],
+    'whatsapp.sendVideo' => [
+        'summary' => 'Sends a WhatsApp session video (mp4 or 3gpp with H.264 video and AAC audio) inside the 24-hour customer-care window.',
+        'description' => 'Sends a WhatsApp session video (mp4 or 3gpp with H.264 video and AAC audio) inside the 24-hour customer-care window. Uploads video_base64 to Meta media then sends type=video. mime_type is required unless video_base64 is a data:video/...;base64 URL. Max decoded size 16MB. Meta doesn\'t accept HEVC/H.265 video; it is refused before the upload when it is detected. Does not trigger automations.',
+        'params' => [
+            'list_id' => [
+                'description' => 'The ID of the list from which to identify the SMTP account',
+                'example' => 'my_list_id',
+            ],
+            'to' => [
+                'description' => 'Recipient phone number (digits only; non-digits are stripped)',
+                'example' => '40740111222',
+            ],
+            'video_base64' => [
+                'description' => 'Video bytes as base64, or a data:video/...;base64,... string',
+                'example' => 'AAAAIGZ0eX...',
+            ],
+            'mime_type' => [
+                'description' => '(Optional if data URL) video/mp4 or video/3gpp',
+                'example' => 'video/mp4',
+            ],
+            'caption' => [
+                'description' => '(Optional) Caption shown with the video',
+                'example' => 'Demo clip',
+            ],
+            'phone_number_id' => [
+                'description' => '(Optional) Meta phone_number_id to send from. If missing, uses the list default or the first available number',
+            ],
+        ],
+        'returns' => [
+            'types' => 'array|object',
+            'description' => 'struct|array Object with success, message_id, phone_number_id, media_id and response',
+            'example' => [
+                'media_id' => '1234567890',
+                'message_id' => 'wamid.XXX',
+                'phone_number_id' => '1234567890',
+                'response' => [
+                    'messages' => [
+                        [
+                            'id' => 'wamid.XXX',
+                        ],
+                    ],
+                    'messaging_product' => 'whatsapp',
+                ],
+                'success' => true,
+            ],
+        ],
+        'errors' => [
+            [
+                'code' => 407,
+                'message' => 'Missing required param list_id',
+                'description' => '`list_id` param is required',
+            ],
+            [
+                'code' => 407,
+                'message' => 'Missing required param to',
+                'description' => '`to` param is required',
+            ],
+            [
+                'code' => 407,
+                'message' => 'Missing required param video_base64',
+                'description' => '`video_base64` param is required',
+            ],
+            [
+                'code' => 101,
+                'message' => 'Not allowed for list_id = %s',
+                'description' => 'Invalid access to list_id',
+            ],
+            [
+                'code' => 108,
+                'message' => 'List %s has been deleted',
+                'description' => 'List ID belongs to a list which has been deleted',
+            ],
+            [
+                'code' => 108,
+                'message' => 'Not allowed for list_id = %s',
+                'description' => 'The list does not exist on this account. Returned when the list_id passed the access check but no matching list record was found for the authenticated user; a list that exists but has been deleted returns this same code with the message "List %s has been deleted".',
+            ],
+            [
+                'code' => 101,
+                'message' => 'No such list with ID: %s',
+                'description' => 'No such list',
+            ],
+            [
+                'code' => 203,
+                'message' => 'Could not create temp file for media',
+                'description' => 'Internal error: the video could not be prepared for upload',
+            ],
+            [
+                'code' => 203,
+                'message' => 'Could not write temp media file',
+                'description' => 'Internal error: the video could not be saved for upload',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Invalid phone_number_id for this list WhatsApp business',
+                'description' => 'Invalid phone_number_id',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Invalid video_base64',
+                'description' => 'video_base64 is not valid base64',
+            ],
+            [
+                'code' => 206,
+                'message' => 'Video exceeds maximum size of 16777216 bytes',
+                'description' => 'The decoded video is larger than 16MB (16,777,216 bytes)',
+            ],
+            [
+                'code' => 304,
+                'message' => 'Missing mime_type',
+                'description' => 'mime_type is required when video_base64 is not a data URL',
+            ],
+            [
+                'code' => 304,
+                'message' => 'Missing recipient phone number',
+                'description' => 'Recipient phone number is required',
+            ],
+            [
+                'code' => 304,
+                'message' => 'Missing video_base64',
+                'description' => 'video_base64 is required',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp not configured for this list (missing access token)',
+                'description' => 'WhatsApp not configured (missing access token)',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp not configured for this list (missing business_id)',
+                'description' => 'WhatsApp not configured (missing business_id)',
+            ],
+            [
+                'code' => 304,
+                'message' => 'WhatsApp phone_number_id not set for this list',
+                'description' => 'No WhatsApp phone number available on this list',
+            ],
+            [
+                'code' => 21001,
+                'message' => 'WhatsApp 24-hour customer care window is closed; send an approved template instead',
+                'description' => 'Meta refused the message with error 131047: the 24-hour customer-care window is closed',
+            ],
+            [
+                'code' => 21002,
+                'message' => 'Unsupported video type: %s',
+                'description' => 'Unsupported video type; allowed: video/mp4, video/3gpp',
+            ],
+            [
+                'code' => 21002,
+                'message' => 'WhatsApp rejects HEVC/H.265 video (Meta 131053). Re-encode as H.264/AAC in an MP4 or 3GP container before send.',
+                'description' => 'The video is encoded as HEVC/H.265; encode it as H.264 with AAC audio',
+            ],
+            [
+                'code' => 21003,
+                'message' => 'Failed to send WhatsApp video message',
+                'description' => 'The video could not be uploaded or sent; the message carries Meta\'s error text when the reply had one',
             ],
         ],
     ],
@@ -16408,7 +17332,7 @@ This method can also deliver its result as a CSV file: request `/v2/newsletter/a
                 'example' => 'my_list_id',
             ],
             'status' => [
-                'description' => '(Optional) Status filter (e.g. approved, pending, rejected). Default: all',
+                'description' => '(Optional) Status filter (e.g. approved, pending, rejected). `all`, empty, `false` or `null` means no filter. Default: all',
                 'example' => 'approved',
             ],
         ],

@@ -40,7 +40,8 @@ An error NewsMAN answers with (a wrong parameter, a missing subscriber) is never
 ## Rate limits
 
 NewsMAN allows 1000 calls a minute per account, and less for a few operations (`import.*`: 30
-an hour together; `segment.all`: 20 a minute; `subscriber.initSubscribe`: 100 an hour). Past a
+an hour together; `segment.all`: 20 a minute; `subscriber.initSubscribe`: 100 an hour;
+`remarketing.saveOrders` and `remarketing.saveOrdersFromXML`: 30 a minute together). Past a
 limit the call fails with a `RateLimitException`.
 
 For a long-running job, let the SDK pace the calls so the limit is never reached:

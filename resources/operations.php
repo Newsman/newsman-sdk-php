@@ -609,6 +609,13 @@ return [
         ],
         1,
     ],
+    'list.getSubscriberTags' => [
+        'GET',
+        [
+            'list_id' => 'integer|string',
+        ],
+        1,
+    ],
     'list.getSubscriberVariables' => [
         'GET',
         [
@@ -1654,6 +1661,9 @@ return [
             'list_id' => 'integer|string',
             'webhook_url' => 'string',
             'events' => 'array|object',
+            'webhook_secret' => 'string',
+            'webhook_whatsapp_url' => 'string',
+            'webhook_whatsapp_secret' => 'string',
         ],
         3,
     ],
@@ -1719,6 +1729,42 @@ return [
         ],
         1,
     ],
+    'whatsapp.sendAudio' => [
+        'POST',
+        [
+            'list_id' => 'integer|string',
+            'to' => 'string',
+            'audio_base64' => 'string',
+            'mime_type' => 'string',
+            'phone_number_id' => 'string',
+        ],
+        3,
+    ],
+    'whatsapp.sendDocument' => [
+        'POST',
+        [
+            'list_id' => 'integer|string',
+            'to' => 'string',
+            'document_base64' => 'string',
+            'mime_type' => 'string',
+            'caption' => 'string',
+            'filename' => 'string',
+            'phone_number_id' => 'string',
+        ],
+        3,
+    ],
+    'whatsapp.sendImage' => [
+        'POST',
+        [
+            'list_id' => 'integer|string',
+            'to' => 'string',
+            'image_base64' => 'string',
+            'mime_type' => 'string',
+            'caption' => 'string',
+            'phone_number_id' => 'string',
+        ],
+        3,
+    ],
     'whatsapp.sendMessage' => [
         'POST',
         [
@@ -1748,6 +1794,17 @@ return [
         ],
         3,
     ],
+    'whatsapp.sendSticker' => [
+        'POST',
+        [
+            'list_id' => 'integer|string',
+            'to' => 'string',
+            'sticker_base64' => 'string',
+            'mime_type' => 'string',
+            'phone_number_id' => 'string',
+        ],
+        3,
+    ],
     'whatsapp.sendTemplate' => [
         'POST',
         [
@@ -1760,6 +1817,18 @@ return [
             'header_text' => 'string',
             'footer_text' => 'string',
             'abonat_id' => 'integer|string',
+        ],
+        3,
+    ],
+    'whatsapp.sendVideo' => [
+        'POST',
+        [
+            'list_id' => 'integer|string',
+            'to' => 'string',
+            'video_base64' => 'string',
+            'mime_type' => 'string',
+            'caption' => 'string',
+            'phone_number_id' => 'string',
         ],
         3,
     ],

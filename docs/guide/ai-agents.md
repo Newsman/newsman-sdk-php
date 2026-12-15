@@ -40,7 +40,7 @@ standard input and output. Configuration for an MCP client:
 }
 ```
 
-The server offers four tools instead of 212, so it does not fill the agent's context:
+The server offers four tools instead of 218, so it does not fill the agent's context:
 
 | Tool                         | What it does                                                    |
 |------------------------------|-----------------------------------------------------------------|

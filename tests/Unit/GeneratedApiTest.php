@@ -92,7 +92,7 @@ final class GeneratedApiTest extends TestCase
 
     public function testTheRegistryHoldsTheKnownOperations(): void
     {
-        $this->assertCount(212, Operations::ids());
+        $this->assertCount(218, Operations::ids());
     }
 
     public function testTheRegistryHoldsTheKnownNamespaces(): void
@@ -168,6 +168,6 @@ final class GeneratedApiTest extends TestCase
             }
         }
 
-        $this->assertSame(215, $count);
+        $this->assertSame(221, $count);
     }
 }

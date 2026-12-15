@@ -131,7 +131,7 @@ Schedules the saving of multiple orders (up to 5000) for the list that are linke
 website. Only purchases with validated data will be saved. Saving the purchases will be done in
 the background.
 
-**Rate limit:** calls to this method are not counted against any limit.
+**Rate limit:** 30 calls per minute, counted together with `remarketing.saveOrdersFromXML`.
 
 ```php
 $result = $newsman->remarketing()->saveOrders($listId, $orders);
@@ -139,7 +139,7 @@ $result = $newsman->remarketing()->saveOrders($listId, $orders);
 
 - HTTP method: `POST`
 - Effect: `write`
-- Rate limit: not counted against any limit
+- Rate limit: 30 calls a minute, shared with the other `import.*` operations
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -180,7 +180,7 @@ Schedules the saving, from the XML-formatted string, of multiple orders (up to 5
 list that are linked to the website. Only purchases with validated data will be saved. Saving
 the purchases will be done in the background.
 
-**Rate limit:** calls to this method are not counted against any limit.
+**Rate limit:** 30 calls per minute, counted together with `remarketing.saveOrders`.
 
 ```php
 $result = $newsman->remarketing()->saveOrdersFromXML($listId, $ordersXml);
@@ -188,7 +188,7 @@ $result = $newsman->remarketing()->saveOrdersFromXML($listId, $ordersXml);
 
 - HTTP method: `POST`
 - Effect: `write`
-- Rate limit: not counted against any limit
+- Rate limit: 30 calls a minute, shared with the other `import.*` operations
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|

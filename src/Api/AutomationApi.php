@@ -39,10 +39,17 @@ final class AutomationApi
      *        `newsletter_view` - `newsletter_click` - `advanced` - `unsub` - `manual` -
      *        `ecommerce_cart_update` - `ecommerce_order_completed` - `ecommerce_product_view`
      *        - `segment_add` - `segment_remove` - `productalert_stock` - `productalert_price`
-     * @param int|string|bool $status Status of workflow can be: - `all` - all workflows - `0` - inactive - `1` -
-     *        active
-     * @param string|bool $startDate Start of the period between which the workflow was updated
-     * @param string|bool $stopDate End of the period between which the workflow was updated
+     * @param int|string|bool $status Status of workflow can be (case-insensitive): - `all`, `any`, `null` or empty -
+     *        all workflows - `0`, `false` or `inactive` - inactive workflows - `1`, `true`,
+     *        `active` or any other value - active workflows
+     * @param string|bool $startDate Start of the period between which the workflow was updated: a date (YYYY-MM-DD,
+     *        optionally with a time) or a Unix timestamp. A value made only of digits is read
+     *        as a timestamp. False, null, 0 or empty - no limit. Any other value is refused
+     *        (error 137).
+     * @param string|bool $stopDate End of the period between which the workflow was updated: a date (YYYY-MM-DD,
+     *        optionally with a time) or a Unix timestamp. A date sent as YYYY-MM-DD includes
+     *        that whole day. A value made only of digits is read as a timestamp. False, null,
+     *        0 or empty - no limit. Any other value is refused (error 137).
      *
      * @return array<int, mixed> Array with workflows. Each array item is a hash with keys: workflow_id, list_id,
      *         name, type, key, key_recurrent, recurrence, modified_at, status, version, stats,
@@ -52,6 +59,7 @@ final class AutomationApi
      * @throws ApiException When NewsMAN refuses the call. Codes of this method:
      *        - 101: Not allowed for list_id = %s
      *        - 108: List %s has been deleted / Not allowed for list_id = %s
+     *        - 137: Invalid date/time
      *        - 13001: Invalid workflow type
      * @throws NewsmanException For every other failure (network, unexpected response, bad input)
      */

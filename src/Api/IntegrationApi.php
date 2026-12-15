@@ -61,7 +61,8 @@ final class IntegrationApi
      *         The possible keys are the settings that getIntegrationMapping returns for the
      *         integration, and a setting that was never saved is left out. The values are
      *         returned as they were saved (an optional setting saved as null is null); older
-     *         ones may be numbers where text was sent.
+     *         ones may be numbers where text was sent. `metadata` comes back as the object
+     *         that was saved; one saved empty comes back as an empty list.
      *
      * @throws ApiException When NewsMAN refuses the call. Codes of this method:
      *        - 101: Not allowed for list_id = %s
@@ -98,8 +99,13 @@ final class IntegrationApi
      *        the server ip - `platform_language` - eg: PHP - `platform_language_version` -
      *        eg: 8.0 - `platform_has_products` - whether the website has products (only for
      *        `wordpress`): 1 or any other non-zero number, true, "yes" or "on" for yes; 0,
-     *        false, "no" or "off" for no. It is saved as 1 or 0 `pynbooking` and `quicksell`
-     *        accept only the three required settings.
+     *        false, "no" or "off" for no. It is saved as 1 or 0 - `metadata` - optional,
+     *        every integration: a JSON object with any data the plugin needs to keep, for
+     *        example `{"endpoints": ["/reservation/list/", "/invoice/list/"]}`. Values may be
+     *        text, numbers, booleans, null, lists and objects, at most 5 levels deep and 32
+     *        KB as JSON; keys must not be empty, contain a dot or start with `$`. Each call
+     *        that sends it replaces the whole saved object; null clears it. `pynbooking` and
+     *        `quicksell` accept only the three required settings and `metadata`.
      *
      * @return bool Always true; a call that fails returns an error
      *

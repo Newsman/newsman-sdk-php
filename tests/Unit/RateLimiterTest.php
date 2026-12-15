@@ -149,7 +149,16 @@ final class RateLimiterTest extends TestCase
 
     public function testAnOperationWithoutALimitHasNoRateLimit(): void
     {
-        self::assertNull(Operations::rateLimit('remarketing.saveOrders'));
+        self::assertNull(Operations::rateLimit('remarketing.saveOrder'));
+    }
+
+    public function testTheOrderBatchOperationsShareALimitOfThirtyCallsAMinute(): void
+    {
+        $orders = Operations::rateLimit('remarketing.saveOrders');
+        $xml = Operations::rateLimit('remarketing.saveOrdersFromXML');
+
+        self::assertSame(['bucket' => 'remarketing.saveOrders,remarketing.saveOrdersFromXML', 'calls' => 30, 'seconds' => 60], $orders);
+        self::assertSame($orders, $xml);
     }
 
     public function testAnAccountOperationHasTheAccountLimit(): void

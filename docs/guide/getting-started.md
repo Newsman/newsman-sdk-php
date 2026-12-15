@@ -49,7 +49,7 @@ example `$newsman->list()->count($listId)` gives the number of subscribers on on
 
 ## How calls look
 
-The API has 212 operations in 17 namespaces; an operation is named `namespace.method`, for
+The API has 218 operations in 17 namespaces; an operation is named `namespace.method`, for
 example `subscriber.saveSubscribe`. Each one is a PHP method:
 
 ```php
