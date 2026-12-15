@@ -2,7 +2,7 @@
 
 > PHP library (PHP 7.4+, no dependencies) for the NewsMAN API V2: email, SMS and WhatsApp marketing - lists, subscribers, segments, newsletters, transactional messages, imports, ecommerce remarketing, webhooks and OAuth. It ships a command line tool (`newsman`) and an MCP server (`newsman mcp`).
 
-Install with `composer require newsman/newsman-sdk-php` (until it is on Packagist, first `composer config repositories.newsman-sdk-php vcs https://github.com/Newsman/newsman-sdk-php`). Create a client with `Newsman\Sdk\Client::create('<user id>-<api key>')` and call `$client-><namespace>()-><method>(...)`, for example `$client->list()->all()`. Operation names and parameters must be looked up, not guessed: run `vendor/bin/newsman list-methods` and `vendor/bin/newsman describe <namespace.method>`.
+Install with `composer require newsman/newsman-sdk-php`. Create a client with `Newsman\Sdk\Client::create('<user id>-<api key>')` and call `$client-><namespace>()-><method>(...)`, for example `$client->list()->all()`. Operation names and parameters must be looked up, not guessed: run `vendor/bin/newsman list-methods` and `vendor/bin/newsman describe <namespace.method>`.
 
 ## Documentation
 

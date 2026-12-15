@@ -66,9 +66,9 @@ of the SDK, so code written against the interface runs on each of them. See "Sev
 | `newsman/newsman-bridge-openmage`       | [Newsman/newsman-bridge-openmage](https://github.com/Newsman/newsman-bridge-openmage)             |
 | `newsman/newsman-bridge-whmcs`          | [Newsman/newsman-bridge-whmcs](https://github.com/Newsman/newsman-bridge-whmcs)                   |
 
-Until the packages are on Packagist, each bridge takes the SDK (and the other bridges it needs)
-from these Git repositories: its `composer.json` has `repositories` entries of type `vcs` and
-`minimum-stability: dev`; the SDK and the bridges alias their `main` branch to `1.0.x-dev`.
+All the packages are on [Packagist](https://packagist.org/packages/newsman/): `composer require
+newsman/newsman-bridge-<name>` installs a bridge together with the SDK and the other bridges it
+needs. The SDK and the bridges alias their `main` branch to `1.0.x-dev`.
 
 The bridges for shops (WooCommerce in the WordPress one, Magento 2, OpenCart, PrestaShop,
 CS-Cart, Shopware, Sylius, Drupal Commerce, VirtueMart and HikaShop in the Joomla one, Bagisto
